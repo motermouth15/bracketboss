@@ -1,0 +1,101 @@
+services:
+  frontend:
+    command: npm start
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      # Explicitly set the port for the React dev server
+      - PORT=3000
+      # Tells the dev server's client-side script to connect to the proxy port for WebSockets
+      - WDS_SOCKET_PORT=${PROXY_PORT:-80}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  backend:
+    command: npm start
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    environment:
+      - DB_HOST=db
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME} # Reverting to DB_NAME, as the backend code is specifically configured to use this variable.
+      - LDAP_URL=${LDAP_URL}
+      - LDAP_BIND_DN=${LDAP_BIND_DN}
+      - LDAP_BIND_PASSWORD=${LDAP_BIND_PASSWORD}
+      - LDAP_SEARCH_BASE=${LDAP_SEARCH_BASE}
+      - LDAP_SEARCH_FILTER=${LDAP_SEARCH_FILTER}
+      # Pass the admin credentials to the backend container
+      - ADMIN_USER=${ADMIN_USER}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      # Pass the proxy port to the backend for CORS configuration
+      - PROXY_PORT=${PROXY_PORT:-80}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # This test command uses curl to check if the backend's /api/status endpoint is responsive.
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s # Gives the container time to start up and connect to the DB before healthchecks begin.
+    networks:
+      - app-network
+
+  db:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      # Use mysqladmin ping, a more standard and reliable healthcheck.
+      test: ["CMD", "mysql", "-h", "localhost", "-u", "${DB_USER}", "-p${DB_PASSWORD}", "-D", "${DB_NAME}", "-e", "SELECT 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s # Gives the DB time to initialize before healthchecks begin
+    networks:
+      - app-network
+
+  proxy:
+    image: nginx:alpine
+    ports:
+      - "${PROXY_PORT:-80}:80"
+    volumes:
+      # Mount the config file directly, making it read-only
+      - ./proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      frontend:
+        condition: service_started # No healthcheck on frontend, so just wait for it to start
+      backend:
+        condition: service_healthy
+    networks:
+      - app-network
+
+volumes:
+  db_data:
+
+# Define the network that allows containers to communicate with each other by service name.
+networks:
+  app-network:
+    driver: bridge
