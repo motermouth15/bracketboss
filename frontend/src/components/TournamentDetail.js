@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import MatchCard from './MatchCard';
 import TournamentLeaderboard from './TournamentLeaderboard.js';
+import AdminEnrollment from './AdminEnrollment';
+import './TournamentDetail.css';
 
 const API_URL = '/api';
 
@@ -36,6 +38,14 @@ const TournamentDetail = ({ user }) => {
     const showTemporaryMessage = (msg) => {
         setMessage(msg);
         setTimeout(() => setMessage(''), 4000);
+    };
+
+    const handleEnrollmentSuccess = (newParticipantList) => {
+        setTournament(prev => ({
+            ...prev,
+            participants: newParticipantList
+        }));
+        showTemporaryMessage('User enrolled successfully!');
     };
 
     const handleGenerateBracket = async () => {
@@ -74,6 +84,50 @@ const TournamentDetail = ({ user }) => {
         }
     };
 
+    const handleToggleEnrollment = async () => {
+        const newStatus = tournament.enrollment === 'Open' ? 'Closed' : 'Open';
+        const confirmText = `Are you sure you want to ${newStatus.toLowerCase()} enrollment for this tournament?`;
+
+        if (window.confirm(confirmText)) {
+            try {
+                const { data: updatedTournament } = await axios.put(`${API_URL}/tournaments/${id}/enrollment`, { enrollment: newStatus });
+                setTournament(prev => ({ ...prev, ...updatedTournament })); // Update local state with the full returned object
+                showTemporaryMessage(`Enrollment is now ${newStatus}.`);
+            } catch (err) {
+                showTemporaryMessage(err.response?.data?.message || 'Failed to update enrollment status.');
+            }
+        }
+    };
+
+    const handleResetBracket = async () => {
+        if (!window.confirm("Are you sure you want to reset the bracket? All matches will be deleted and enrollment will be re-opened.")) {
+            return;
+        }
+        try {
+            // The API will return the updated tournament object
+            const { data: updatedTournament } = await axios.delete(`${API_URL}/tournaments/${id}/bracket`);
+            showTemporaryMessage('Bracket has been reset successfully.');
+            fetchTournament(); // Refetch to get the full updated state
+        } catch (err) {
+            showTemporaryMessage(err.response?.data?.message || 'Failed to reset bracket.');
+        }
+    };
+
+    const handleRemoveParticipant = async (participantId) => {
+        if (!window.confirm("Are you sure you want to remove this participant?")) {
+            return;
+        }
+        try {
+            const { data: newParticipantList } = await axios.delete(`${API_URL}/tournaments/${id}/participants/${participantId}`);
+            setTournament(prev => ({
+                ...prev,
+                participants: newParticipantList
+            }));
+            showTemporaryMessage('Participant removed successfully.');
+        } catch (err) {
+            showTemporaryMessage(err.response?.data?.message || 'Failed to remove participant.');
+        }
+    };
 
     if (loading) return <div className="message">Loading...</div>;
     if (error) return <div className="message">{error}</div>;
@@ -88,9 +142,17 @@ const TournamentDetail = ({ user }) => {
 
             {message && <p className="message message-feedback">{message}</p>}
 
-            {user && user.is_admin && tournament.matches.length === 0 && tournament.participants.length >= 2 && (
+            {user && user.is_admin && (
                 <div className="admin-actions">
-                    <button onClick={handleGenerateBracket}>Generate Bracket</button>
+                    {tournament.matches.length === 0 && tournament.participants.length >= 2 && (
+                        <button onClick={handleGenerateBracket}>Generate Bracket</button>
+                    )}
+                    {tournament.matches.length > 0 && tournament.matches.every(m => m.winner_id === null) && (
+                        <button onClick={handleResetBracket} className="button-danger">Reset Bracket</button>
+                    )}
+                    {tournament.status === 'Upcoming' && (
+                        <button onClick={handleToggleEnrollment} className="button-secondary">{tournament.enrollment === 'Open' ? 'Close Enrollment' : 'Open Enrollment'}</button>
+                    )}
                 </div>
             )}
 
@@ -124,9 +186,19 @@ const TournamentDetail = ({ user }) => {
                     </div>
                     <div className="sidebar">
                         <div className="participant-list">
+                            {user && user.is_admin && tournament.enrollment === 'Open' && (
+                                <AdminEnrollment tournamentId={id} onEnrollmentSuccess={handleEnrollmentSuccess} />
+                            )}
                             <h3>Participants ({tournament.participants.length})</h3>
                             <ul>
-                                {tournament.participants.map(p => <li key={p.id}>{p.name}</li>)}
+                                {tournament.participants.map(p => (
+                                    <li key={p.id}>
+                                        <span>{p.name}</span>
+                                        {user && user.is_admin && tournament.enrollment === 'Open' && (
+                                            <button className="remove-participant-btn" title={`Remove ${p.name}`} onClick={() => handleRemoveParticipant(p.id)}>&times;</button>
+                                        )}
+                                    </li>
+                                ))}
                             </ul>
                         </div>
                     </div>

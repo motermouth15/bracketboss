@@ -1,0 +1,53 @@
+.tournament-card {
+    display: block;
+    background-color: #2c2f33;
+    border: 1px solid #444;
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1rem;
+    text-decoration: none;
+    color: #ccc;
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.tournament-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.card-header h3 {
+    margin: 0;
+    color: #fff;
+    font-size: 1.2rem;
+}
+
+.card-game {
+    font-style: italic;
+    color: #aaa;
+    margin: 0.5rem 0;
+}
+
+.card-footer {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: #888;
+}
+
+.status-badge {
+    padding: 0.25rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #fff;
+}
+
+.status-in-progress { background-color: #007bff; }
+.status-upcoming { background-color: #28a745; }
+.status-finished { background-color: #6c757d; }
