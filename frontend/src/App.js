@@ -6,6 +6,7 @@ import Dashboard from './components/Dashboard';
 import LoginModal from './components/LoginModal';
 import TournamentDetail from './components/TournamentDetail';
 import UserManagement from './components/UserManagement';
+import AllTournaments from './components/AllTournaments';
 import './App.css';
 
 // Configure axios to send credentials (like cookies) with requests
@@ -82,6 +83,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Dashboard user={user} />} />
           <Route path="/tournaments/:id" element={<TournamentDetail user={user} />} />
+          <Route path="/tournaments/all" element={<AllTournaments />} />
           {/* Add a protected route for User Management */}
           <Route
             path="/admin/users"

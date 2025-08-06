@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import CreateTournamentModal from './CreateTournamentModal';
 import TournamentList from './TournamentList';
+import { Link } from 'react-router-dom';
 import './Dashboard.css';
 
 const API_URL = '/api';
@@ -68,15 +69,17 @@ const Dashboard = ({ user }) => {
   if (error) return <div className="message">{error}</div>;
 
   return (
-    <div className="dashboard">
+    <div className="dashboard-container">
       <div className="dashboard-header">
         <h2>Tournaments</h2>
-        {user && user.is_admin && (
-          <button onClick={() => setCreateModalOpen(true)}>Create Tournament</button>
-        )}
+        <div className="dashboard-actions">
+          <Link to="/tournaments/all" className="view-all-link">View All</Link>
+          {user && user.is_admin && (
+            <button onClick={() => setCreateModalOpen(true)}>Create Tournament</button>
+          )}
+        </div>
       </div>
-      <TournamentList title="In Progress" tournaments={inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
-      <TournamentList title="Open For Enrollment" tournaments={openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
+      <TournamentList title="In Progress" tournaments={inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />      <TournamentList title="Open For Enrollment" tournaments={openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
       <TournamentList title="Upcoming (Next 30 Days)" tournaments={upcomingScheduled} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
       <TournamentList title="Recently Finished (Last 30 Days)" tournaments={recentlyClosed} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
 
