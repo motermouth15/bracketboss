@@ -39,6 +39,7 @@ services:
       - LDAP_SEARCH_FILTER=${LDAP_SEARCH_FILTER}
       # Pass the admin credentials to the backend container
       - ADMIN_USER=${ADMIN_USER}
+      - SESSION_SECRET=${SESSION_SECRET}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD}
       # Pass the proxy port to the backend for CORS configuration
       - PROXY_PORT=${PROXY_PORT:-80}
