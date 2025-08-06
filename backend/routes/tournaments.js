@@ -24,6 +24,57 @@ router.get('/tournaments', async (req, res) => {
     }
 });
 
+// GET /api/tournaments/archive - for a paginated, filterable list of all tournaments
+router.get('/tournaments/archive', async (req, res) => {
+    const db = getDb();
+    try {
+        const {
+            startDate: startDateStr,
+            endDate: endDateStr,
+            page = 1,
+            limit = 15
+        } = req.query;
+
+        // Default to a 3-month range if no dates are provided
+        const endDate = endDateStr ? new Date(endDateStr) : new Date();
+        let startDate;
+        if (startDateStr) {
+            startDate = new Date(startDateStr);
+        } else {
+            startDate = new Date();
+            startDate.setMonth(startDate.getMonth() - 3);
+        }
+
+        const pageNum = parseInt(page, 10);
+        const limitNum = parseInt(limit, 10);
+        const offset = (pageNum - 1) * limitNum;
+
+        // Query for total count within the date range
+        const countQuery = `SELECT COUNT(*) as totalCount FROM tournaments WHERE starts_at BETWEEN ? AND ?`;
+        const [countRows] = await db.execute(countQuery, [startDate, endDate]);
+        const totalCount = countRows[0].totalCount;
+        const totalPages = Math.ceil(totalCount / limitNum);
+
+        // Query for paginated data
+        const dataQuery = `
+            SELECT t.*, COUNT(tp.user_id) AS participant_count
+            FROM tournaments t
+            LEFT JOIN tournament_participants tp ON t.id = tp.tournament_id
+            WHERE t.starts_at BETWEEN ? AND ?
+            GROUP BY t.id
+            ORDER BY t.starts_at DESC
+            LIMIT ${limitNum} OFFSET ${offset}
+        `;
+        // The LIMIT/OFFSET values are now part of the string, so we only pass the date parameters.
+        const [tournaments] = await db.execute(dataQuery, [startDate, endDate]);
+
+        res.json({ tournaments, pagination: { currentPage: pageNum, totalPages, totalCount } });
+    } catch (error) {
+        console.error('Failed to fetch tournament archive:', error);
+        res.status(500).json({ message: 'Error fetching tournament archive' });
+    }
+});
+
 router.get('/tournaments/:id', async (req, res) => {
     
     const { id } = req.params;
