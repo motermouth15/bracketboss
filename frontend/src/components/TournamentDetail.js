@@ -159,6 +159,7 @@ const TournamentDetail = ({ user }) => {
     if (!tournament) return <div className="message">Tournament not found.</div>;
 
     const isEnrolled = tournament.participants.some(p => p.id === user?.id);
+    const isFull = tournament.max_participants !== null && tournament.participants.length >= tournament.max_participants;
 
     return (
         <div className="tournament-detail-container">
@@ -187,6 +188,8 @@ const TournamentDetail = ({ user }) => {
                 <div className="user-actions">
                     {isEnrolled ? (
                         <button onClick={handleSelfUnenroll} className="button-danger">Unenroll from Tournament</button>
+                    ) : isFull ? (
+                        <button className="button-primary" disabled>Tournament Full</button>
                     ) : (
                         <button onClick={handleSelfEnroll} className="button-primary">Enroll in Tournament</button>
                     )}
@@ -223,10 +226,13 @@ const TournamentDetail = ({ user }) => {
                     </div>
                     <div className="sidebar">
                         <div className="participant-list">
-                            {user && user.is_admin && tournament.enrollment === 'Open' && (
+                            {user && user.is_admin && tournament.enrollment === 'Open' && !isFull ? (
                                 <AdminEnrollment tournamentId={id} onEnrollmentSuccess={handleEnrollmentSuccess} />
-                            )}
-                            <h3>Participants ({tournament.participants.length})</h3>
+                            ) : null}
+                            {user && user.is_admin && tournament.enrollment === 'Open' && isFull ? (
+                                <div className="admin-enrollment-section"><p>Tournament is full. No more participants can be added.</p></div>
+                            ) : null}
+                            <h3>Participants ({tournament.participants.length}{tournament.max_participants && ` / ${tournament.max_participants}`})</h3>
                             <ul>
                                 {tournament.participants.map(p => (
                                     <li key={p.id}>

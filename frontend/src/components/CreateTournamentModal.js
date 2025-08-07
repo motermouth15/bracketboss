@@ -8,6 +8,7 @@ const CreateTournamentModal = ({ onClose, onTournamentCreated }) => {
     const [name, setName] = useState('');
     const [game, setGame] = useState('');
     const [startsAt, setStartsAt] = useState('');
+    const [maxParticipants, setMaxParticipants] = useState('');
     const [enrollment, setEnrollment] = useState('Open');
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -22,6 +23,7 @@ const CreateTournamentModal = ({ onClose, onTournamentCreated }) => {
                 name,
                 game,
                 starts_at: startsAt,
+                max_participants: maxParticipants ? parseInt(maxParticipants, 10) : null,
                 enrollment,
             });
             onTournamentCreated(newTournament);
@@ -50,6 +52,10 @@ const CreateTournamentModal = ({ onClose, onTournamentCreated }) => {
                     <div className="form-group">
                         <label htmlFor="startsAt">Start Date</label>
                         <input type="datetime-local" id="startsAt" value={startsAt} onChange={e => setStartsAt(e.target.value)} required />
+                    </div>
+                    <div className="form-group">
+                        <label htmlFor="maxParticipants">Max Participants (optional)</label>
+                        <input type="number" id="maxParticipants" value={maxParticipants} onChange={e => setMaxParticipants(e.target.value)} placeholder="e.g., 16" min="2" />
                     </div>
                     <div className="form-group">
                         <label htmlFor="enrollment">Initial Enrollment Status</label>

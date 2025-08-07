@@ -16,8 +16,10 @@ const AdminEnrollment = ({ tournamentId, onEnrollmentSuccess }) => {
         try {
             const { data } = await axios.get(`${API_URL}/tournaments/${tournamentId}/eligible-users`);
             setEligibleUsers(data);
-            if (data.length > 0) {
+            if (data && data.length > 0) {
                 setSelectedUserId(data[0].id); // Pre-select the first user
+            } else {
+                setSelectedUserId(''); // Ensure no user is selected if the list is empty
             }
         } catch (err) {
             setError('Could not load users to enroll.');
