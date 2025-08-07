@@ -13,6 +13,7 @@ const configurePassport = require('./config/passport');
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const tournamentRoutes = require('./routes/tournaments');
+const leaderboardRoutes = require('./routes/leaderboard');
 
 // --- Load Environment Variables ---
 require('dotenv').config();
@@ -76,6 +77,7 @@ const startServer = async () => {
     app.use('/api', authRoutes);
     app.use('/api', userRoutes);
     app.use('/api', tournamentRoutes);
+    app.use('/api', leaderboardRoutes);
 
     app.listen(PORT, () => {
         console.log(`Backend server is running on http://localhost:${PORT}`);
