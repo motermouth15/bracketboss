@@ -7,6 +7,7 @@ import LoginModal from './components/LoginModal';
 import TournamentDetail from './components/TournamentDetail';
 import UserManagement from './components/UserManagement';
 import AllTournaments from './components/AllTournaments';
+import OverallLeaderboard from './components/OverallLeaderboard';
 import './App.css';
 
 // Configure axios to send credentials (like cookies) with requests

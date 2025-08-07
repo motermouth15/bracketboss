@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import CreateTournamentModal from './CreateTournamentModal';
 import TournamentList from './TournamentList';
+import OverallLeaderboard from './OverallLeaderboard';
 import { Link } from 'react-router-dom';
 import './Dashboard.css';
 
@@ -11,6 +12,7 @@ const Dashboard = ({ user }) => {
   const [tournaments, setTournaments] = useState([]);
   const [enrolledTournamentIds, setEnrolledTournamentIds] = useState(new Set());
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('tournaments');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -83,20 +85,38 @@ const Dashboard = ({ user }) => {
 
   return (
     <div className="dashboard-container">
-      <div className="dashboard-header">
-        <h2>Tournaments</h2>
-        <div className="dashboard-actions">
-          <Link to="/tournaments/all" className="view-all-link">View All</Link>
-          {user && user.is_admin ? (
-            <button onClick={() => setCreateModalOpen(true)}>Create Tournament</button>
-          ) : null}
-        </div>
+      <div className="dashboard-tabs">
+        <button
+          className={`tab-button ${activeTab === 'tournaments' ? 'active' : ''}`}
+          onClick={() => setActiveTab('tournaments')}
+        >
+          Tournaments
+        </button>
+        <button
+          className={`tab-button ${activeTab === 'leaderboard' ? 'active' : ''}`}
+          onClick={() => setActiveTab('leaderboard')}
+        >
+          Leaderboard
+        </button>
       </div>
-      <TournamentList title="In Progress" tournaments={inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
-      <TournamentList title="Open For Enrollment" tournaments={openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
-      <TournamentList title="Upcoming (Next 30 Days)" tournaments={upcomingScheduled} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
-      <TournamentList title="Recently Finished (Last 30 Days)" tournaments={recentlyClosed} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
 
+      {activeTab === 'tournaments' && (
+        <>
+          <div className="dashboard-actions">
+            <Link to="/tournaments/all" className="view-all-link">View All</Link>
+            {user && user.is_admin ? (
+              <button onClick={() => setCreateModalOpen(true)}>Create Tournament</button>
+            ) : null}
+          </div>
+          <TournamentList title="In Progress" tournaments={inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+          <TournamentList title="Open For Enrollment" tournaments={openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+          <TournamentList title="Upcoming (Next 30 Days)" tournaments={upcomingScheduled} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+          <TournamentList title="Recently Finished (Last 30 Days)" tournaments={recentlyClosed} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+        </>
+      )}
+
+      {activeTab === 'leaderboard' && <OverallLeaderboard />}
+      
       {isCreateModalOpen && (
         <CreateTournamentModal onClose={() => setCreateModalOpen(false)} onTournamentCreated={handleTournamentCreated} />
       )}
