@@ -22,7 +22,7 @@ const StatusIndicator = ({ status, enrollment }) => {
   );
 };
 
-const TournamentCard = ({ tournament, user, isEnrolled, onEnroll }) => {
+const TournamentCard = ({ tournament, user, isEnrolled, onEnroll, onUnenroll }) => {
   // Allow any logged-in user, including admins, to enroll.
   const canEnroll = user && tournament.enrollment === 'Open';
 
@@ -39,7 +39,7 @@ const TournamentCard = ({ tournament, user, isEnrolled, onEnroll }) => {
         {canEnroll && (
           <div className="card-footer">
             {isEnrolled ? (
-              <button className="enroll-button enrolled" disabled>Enrolled</button>
+              <button className="enroll-button unenroll" onClick={(e) => { e.preventDefault(); onUnenroll(tournament.id); }}>Unenroll</button>
             ) : (
               <button className="enroll-button" onClick={(e) => { e.preventDefault(); onEnroll(tournament.id); }}>Enroll Now</button>
             )}

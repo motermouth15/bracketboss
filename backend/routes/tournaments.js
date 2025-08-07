@@ -522,4 +522,34 @@ router.post('/tournaments/:id/enroll', ensureAuthenticated, async (req, res) => 
     }
 });
 
+// Unenroll from a tournament
+router.delete('/tournaments/:id/enroll', ensureAuthenticated, async (req, res) => {
+    const tournamentId = req.params.id;
+    const userId = req.user.id;
+    const db = getDb();
+
+    try {
+        // 1. Check if the tournament exists and is open for enrollment
+        const [tournamentRows] = await db.execute('SELECT enrollment FROM tournaments WHERE id = ?', [tournamentId]);
+        if (tournamentRows.length === 0) {
+            return res.status(404).json({ message: 'Tournament not found.' });
+        }
+        if (tournamentRows[0].enrollment !== 'Open') {
+            return res.status(400).json({ message: 'Enrollment is closed for this tournament.' });
+        }
+
+        // 2. Delete the enrollment
+        const [result] = await db.execute('DELETE FROM tournament_participants WHERE user_id = ? AND tournament_id = ?', [userId, tournamentId]);
+        
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'You are not enrolled in this tournament.' });
+        }
+
+        res.json({ success: true, message: 'Successfully unenrolled from tournament.' });
+    } catch (error) {
+        console.error(`Failed to unenroll user ${userId} from tournament ${tournamentId}:`, error);
+        res.status(500).json({ message: 'Error unenrolling from tournament.' });
+    }
+});
+
 module.exports = router;

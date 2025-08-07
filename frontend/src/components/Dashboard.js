@@ -55,6 +55,19 @@ const Dashboard = ({ user }) => {
     }
   };
 
+  const handleUnenroll = async (tournamentId) => {
+    try {
+      await axios.delete(`${API_URL}/tournaments/${tournamentId}/enroll`);
+      setEnrolledTournamentIds(prevIds => {
+        const newIds = new Set(prevIds);
+        newIds.delete(tournamentId);
+        return newIds;
+      });
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to unenroll.');
+    }
+  };
+
   // Filtering logic based on your requirements
   const oneMonthAgo = new Date();
   oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
@@ -74,14 +87,15 @@ const Dashboard = ({ user }) => {
         <h2>Tournaments</h2>
         <div className="dashboard-actions">
           <Link to="/tournaments/all" className="view-all-link">View All</Link>
-          {user && user.is_admin && (
+          {user && user.is_admin ? (
             <button onClick={() => setCreateModalOpen(true)}>Create Tournament</button>
-          )}
+          ) : null}
         </div>
       </div>
-      <TournamentList title="In Progress" tournaments={inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />      <TournamentList title="Open For Enrollment" tournaments={openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
-      <TournamentList title="Upcoming (Next 30 Days)" tournaments={upcomingScheduled} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
-      <TournamentList title="Recently Finished (Last 30 Days)" tournaments={recentlyClosed} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} />
+      <TournamentList title="In Progress" tournaments={inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+      <TournamentList title="Open For Enrollment" tournaments={openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+      <TournamentList title="Upcoming (Next 30 Days)" tournaments={upcomingScheduled} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+      <TournamentList title="Recently Finished (Last 30 Days)" tournaments={recentlyClosed} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
 
       {isCreateModalOpen && (
         <CreateTournamentModal onClose={() => setCreateModalOpen(false)} onTournamentCreated={handleTournamentCreated} />

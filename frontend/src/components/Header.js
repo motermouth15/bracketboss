@@ -18,11 +18,11 @@ const Header = ({ user, onLoginClick, handleLogout }) => {
           <div className="user-info">
             {/* Use user.name for a more personal greeting, falling back to username if needed */}
             <span>Welcome, {user.name || user.username}!</span>
-            {user.is_admin && (
+            {user.is_admin ? (
               <NavLink to="/admin/users" className="nav-link">
                 User Management
               </NavLink>
-            )}
+            ) : null}
             <button onClick={handleLogout}>Logout</button>
           </div>
         )}

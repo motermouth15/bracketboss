@@ -99,6 +99,31 @@ const TournamentDetail = ({ user }) => {
         }
     };
 
+    const handleSelfEnroll = async () => {
+        try {
+            await axios.post(`${API_URL}/tournaments/${id}/enroll`);
+            showTemporaryMessage('Successfully enrolled!');
+            // Refetch tournament data to update participant list and button state
+            fetchTournament();
+        } catch (err) {
+            showTemporaryMessage(err.response?.data?.message || 'Failed to enroll.');
+        }
+    };
+
+    const handleSelfUnenroll = async () => {
+        if (!window.confirm("Are you sure you want to unenroll from this tournament?")) {
+            return;
+        }
+        try {
+            await axios.delete(`${API_URL}/tournaments/${id}/enroll`);
+            showTemporaryMessage('Successfully unenrolled.');
+            // Refetch tournament data to update participant list and button state
+            fetchTournament();
+        } catch (err) {
+            showTemporaryMessage(err.response?.data?.message || 'Failed to unenroll.');
+        }
+    };
+
     const handleResetBracket = async () => {
         if (!window.confirm("Are you sure you want to reset the bracket? All matches will be deleted and enrollment will be re-opened.")) {
             return;
@@ -133,6 +158,8 @@ const TournamentDetail = ({ user }) => {
     if (error) return <div className="message">{error}</div>;
     if (!tournament) return <div className="message">Tournament not found.</div>;
 
+    const isEnrolled = tournament.participants.some(p => p.id === user?.id);
+
     return (
         <div className="tournament-detail-container">
             <header className="tournament-detail-header">
@@ -142,7 +169,7 @@ const TournamentDetail = ({ user }) => {
 
             {message && <p className="message message-feedback">{message}</p>}
 
-            {user && user.is_admin && (
+            {user && user.is_admin ? (
                 <div className="admin-actions">
                     {tournament.matches.length === 0 && tournament.participants.length >= 2 && (
                         <button onClick={handleGenerateBracket}>Generate Bracket</button>
@@ -152,6 +179,16 @@ const TournamentDetail = ({ user }) => {
                     )}
                     {tournament.status === 'Upcoming' && (
                         <button onClick={handleToggleEnrollment} className="button-secondary">{tournament.enrollment === 'Open' ? 'Close Enrollment' : 'Open Enrollment'}</button>
+                    )}
+                </div>
+            ) : null}
+
+            {user && !user.is_admin && tournament.enrollment === 'Open' && (
+                <div className="user-actions">
+                    {isEnrolled ? (
+                        <button onClick={handleSelfUnenroll} className="button-danger">Unenroll from Tournament</button>
+                    ) : (
+                        <button onClick={handleSelfEnroll} className="button-primary">Enroll in Tournament</button>
                     )}
                 </div>
             )}
@@ -194,9 +231,9 @@ const TournamentDetail = ({ user }) => {
                                 {tournament.participants.map(p => (
                                     <li key={p.id}>
                                         <span>{p.name}</span>
-                                        {user && user.is_admin && tournament.enrollment === 'Open' && (
+                                        {user && user.is_admin && tournament.enrollment === 'Open' ? (
                                             <button className="remove-participant-btn" title={`Remove ${p.name}`} onClick={() => handleRemoveParticipant(p.id)}>&times;</button>
-                                        )}
+                                        ) : null}
                                     </li>
                                 ))}
                             </ul>
