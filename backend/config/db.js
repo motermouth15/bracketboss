@@ -85,6 +85,18 @@ const setupDatabase = async () => {
     `);
     console.log('Tournaments table checked/created.');
 
+    // Add max_participants column if it doesn't exist
+    const [tournamentColumns] = await db.execute(`
+        SELECT COUNT(*) as count 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'tournaments' AND COLUMN_NAME = 'max_participants'
+    `, [process.env.DB_NAME]);
+
+    if (tournamentColumns[0].count === 0) {
+        console.log("Adding 'max_participants' column to tournaments table...");
+        await db.execute('ALTER TABLE tournaments ADD COLUMN max_participants INT DEFAULT NULL AFTER enrollment');
+    }
+
     // 4. Seed tournaments table if it's empty
     const [tournaments] = await db.execute('SELECT COUNT(*) as count FROM tournaments');
     if (tournaments[0].count === 0) {

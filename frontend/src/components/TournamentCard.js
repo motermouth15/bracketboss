@@ -24,6 +24,7 @@ const StatusIndicator = ({ status, enrollment }) => {
 
 const TournamentCard = ({ tournament, user, isEnrolled, onEnroll, onUnenroll }) => {
   // Allow any logged-in user, including admins, to enroll.
+  const isFull = tournament.max_participants !== null && tournament.participant_count >= tournament.max_participants;
   const canEnroll = user && tournament.enrollment === 'Open';
 
   return (
@@ -34,12 +35,19 @@ const TournamentCard = ({ tournament, user, isEnrolled, onEnroll, onUnenroll }) 
           <StatusIndicator status={tournament.status} enrollment={tournament.enrollment} />
             </div>
         <p className="card-detail"><FaGamepad className="detail-icon" /><span><strong>Game:</strong> {tournament.game}</span></p>
-        <p className="card-detail"><FaUsers className="detail-icon" /><span><strong>Participants:</strong> {tournament.participant_count}</span></p>
+        <p className="card-detail"><FaUsers className="detail-icon" />
+            <span>
+                <strong>Participants:</strong> {tournament.participant_count}
+                {tournament.max_participants && ` / ${tournament.max_participants}`}
+            </span>
+        </p>
         <p>Starts: {new Date(tournament.starts_at).toLocaleDateString()}</p>
         {canEnroll && (
           <div className="card-footer">
             {isEnrolled ? (
               <button className="enroll-button unenroll" onClick={(e) => { e.preventDefault(); onUnenroll(tournament.id); }}>Unenroll</button>
+            ) : isFull ? (
+              <button className="enroll-button full" disabled>Full</button>
             ) : (
               <button className="enroll-button" onClick={(e) => { e.preventDefault(); onEnroll(tournament.id); }}>Enroll Now</button>
             )}

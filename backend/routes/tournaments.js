@@ -210,6 +210,7 @@ router.post('/tournaments', ensureAdmin, async (req, res) => {
         name,
         game,
         enrollment,
+        max_participants,
         enrollment_ends_at,
         starts_at,
         match_time_minutes,
@@ -223,8 +224,8 @@ router.post('/tournaments', ensureAdmin, async (req, res) => {
 
     try {
         const [result] = await db.execute(
-            'INSERT INTO tournaments (name, game, enrollment, enrollment_ends_at, starts_at, match_time_minutes, cool_off_minutes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [name, game, enrollment || 'Open', enrollment_ends_at || null, starts_at, match_time_minutes || 15, cool_off_minutes || 5]
+            'INSERT INTO tournaments (name, game, enrollment, max_participants, enrollment_ends_at, starts_at, match_time_minutes, cool_off_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [name, game, enrollment || 'Open', max_participants || null, enrollment_ends_at || null, starts_at, match_time_minutes || 15, cool_off_minutes || 5]
         );
         
         const [rows] = await db.execute('SELECT * FROM tournaments WHERE id = ?', [result.insertId]);
@@ -438,16 +439,29 @@ router.post('/tournaments/:id/admin-enroll', ensureAdmin, async (req, res) => {
     }
 
     try {
-        // 1. Check if the tournament exists and is open for enrollment
-        const [tournamentRows] = await db.execute('SELECT enrollment FROM tournaments WHERE id = ?', [tournamentId]);
+        // 1. Check if the tournament exists, is open, and not full
+        const [tournamentRows] = await db.execute(
+            `SELECT t.enrollment, t.max_participants, COUNT(tp.user_id) as participant_count 
+             FROM tournaments t 
+             LEFT JOIN tournament_participants tp ON t.id = tp.tournament_id 
+             WHERE t.id = ? 
+             GROUP BY t.id`, 
+            [tournamentId]
+        );
+
         if (tournamentRows.length === 0) {
             return res.status(404).json({ message: 'Tournament not found.' });
         }
-        if (tournamentRows[0].enrollment !== 'Open') {
+        const tournament = tournamentRows[0];
+
+        if (tournament.enrollment !== 'Open') {
             return res.status(400).json({ message: 'This tournament is not open for enrollment.' });
         }
 
-        // 2. Insert the enrollment
+        if (tournament.max_participants !== null && tournament.participant_count >= tournament.max_participants) {
+            return res.status(409).json({ message: 'This tournament is full.' });
+        }
+
         await db.execute('INSERT INTO tournament_participants (user_id, tournament_id) VALUES (?, ?)', [userId, tournamentId]);
         
         // 3. Fetch and return the updated participant list
@@ -466,16 +480,28 @@ router.delete('/tournaments/:tournamentId/participants/:userId', ensureAdmin, as
     const db = getDb();
 
     try {
-        // 1. Check if the tournament exists and is open for enrollment
-        const [tournamentRows] = await db.execute('SELECT enrollment FROM tournaments WHERE id = ?', [tournamentId]);
+        // 1. Check if the tournament exists, is open, and not full
+        const [tournamentRows] = await db.execute(
+            `SELECT t.enrollment, t.max_participants, COUNT(tp.user_id) as participant_count 
+             FROM tournaments t 
+             LEFT JOIN tournament_participants tp ON t.id = tp.tournament_id 
+             WHERE t.id = ? 
+             GROUP BY t.id`, 
+            [tournamentId]
+        );
+
         if (tournamentRows.length === 0) {
             return res.status(404).json({ message: 'Tournament not found.' });
         }
-        if (tournamentRows[0].enrollment !== 'Open') {
+        const tournament = tournamentRows[0];
+
+        if (tournament.enrollment !== 'Open') {
             return res.status(400).json({ message: 'Cannot remove participants after enrollment has closed.' });
         }
 
-        // 2. Delete the enrollment
+        if (tournament.max_participants !== null && tournament.participant_count >= tournament.max_participants) {
+            return res.status(409).json({ message: 'This tournament is full.' });
+        }
         const [result] = await db.execute('DELETE FROM tournament_participants WHERE user_id = ? AND tournament_id = ?', [userId, tournamentId]);
 
         if (result.affectedRows === 0) {

@@ -72,6 +72,11 @@
     background-color: #c82333;
 }
 
+.enroll-button.full {
+    background-color: #6c757d;
+    cursor: default;
+}
+
 .enroll-button.enrolled {
     background-color: #28a745;
     cursor: default;
