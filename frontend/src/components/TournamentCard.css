@@ -1,4 +1,4 @@
-.tournament-card {
+.tournament-card-link {
     display: block;
     background-color: #2c2f33;
     border: 1px solid #444;
@@ -10,7 +10,11 @@
     transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
 }
 
-.tournament-card:hover {
+.tournament-card {
+    /* This is now the inner container */
+}
+
+.tournament-card-link:hover {
     transform: translateY(-3px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
@@ -28,26 +32,72 @@
     font-size: 1.2rem;
 }
 
-.card-game {
-    font-style: italic;
-    color: #aaa;
+.card-detail {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin: 0.5rem 0;
+    color: #aaa;
+}
+
+.detail-icon {
+    color: #888;
 }
 
 .card-footer {
     margin-top: 1rem;
-    font-size: 0.9rem;
-    color: #888;
+    text-align: right;
 }
 
-.status-badge {
-    padding: 0.25rem 0.6rem;
-    border-radius: 12px;
-    font-size: 0.8rem;
-    font-weight: bold;
+.enroll-button {
+    background-color: #6f42c1;
     color: #fff;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s;
 }
 
-.status-in-progress { background-color: #007bff; }
-.status-upcoming { background-color: #28a745; }
-.status-finished { background-color: #6c757d; }
+.enroll-button:hover {
+    background-color: #5a379b;
+}
+
+.enroll-button.unenroll {
+    background-color: #dc3545;
+}
+
+.enroll-button.unenroll:hover {
+    background-color: #c82333;
+}
+
+.enroll-button.enrolled {
+    background-color: #28a745;
+    cursor: default;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.status-green .status-dot {
+    background-color: #28a745;
+}
+
+.status-yellow .status-dot {
+    background-color: #ffc107;
+}
+
+.status-gray .status-dot {
+    background-color: #6c757d;
+}
