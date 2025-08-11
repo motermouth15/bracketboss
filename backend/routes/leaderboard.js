@@ -2,6 +2,13 @@ const express = require('express');
 const router = express.Router();
 const { getDb } = require('../config/db');
 
+// Helper to format JS Date to MySQL DATETIME format
+const formatDateTimeForMySQL = (date) => {
+    if (!date) return null;
+    // Converts to 'YYYY-MM-DD HH:MM:SS'
+    return new Date(date).toISOString().slice(0, 19).replace('T', ' ');
+};
+
 router.get('/leaderboard/overall', async (req, res) => {
     const db = getDb();
     try {
@@ -26,24 +33,27 @@ router.get('/leaderboard/overall', async (req, res) => {
         const limitNum = parseInt(limit, 10);
         const offset = (pageNum - 1) * limitNum;
 
+        const formattedStartDate = formatDateTimeForMySQL(startDate);
+        const formattedEndDate = formatDateTimeForMySQL(endDate);
+
         // Player Stats (Paginated & Filtered)
         const playerStatsQuery = `
             SELECT u.id, u.name,
-                COUNT(DISTINCT m.id) AS matches_played,
-                SUM(CASE WHEN m.winner_id = u.id THEN 1 ELSE 0 END) AS matches_won
+                SUM(CASE WHEN m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_played,
+                SUM(CASE WHEN m.winner_id = u.id AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_won
             FROM users u
             JOIN matches m ON (u.id = m.player1_id OR u.id = m.player2_id)
             JOIN tournaments t ON m.tournament_id = t.id
             WHERE t.starts_at BETWEEN ? AND ? AND m.status = 'Complete'
             GROUP BY u.id, u.name
             HAVING matches_played > 0
-            ORDER BY matches_won DESC, matches_played DESC
+            ORDER BY matches_won DESC, matches_played ASC, u.name ASC
             LIMIT ${limitNum} OFFSET ${offset};
         `;
-        const [players] = await db.execute(playerStatsQuery, [startDate, endDate]);
+        const [players] = await db.execute(playerStatsQuery, [formattedStartDate, formattedEndDate]);
 
-        const playerCountQuery = `SELECT COUNT(DISTINCT u.id) as totalCount FROM users u JOIN matches m ON (u.id = m.player1_id OR u.id = m.player2_id) JOIN tournaments t ON m.tournament_id = t.id WHERE t.starts_at BETWEEN ? AND ? AND m.status = 'Complete'`;
-        const [playerCountRows] = await db.execute(playerCountQuery, [startDate, endDate]);
+        const playerCountQuery = `SELECT COUNT(DISTINCT u.id) as totalCount FROM users u JOIN matches m ON (u.id = m.player1_id OR u.id = m.player2_id) JOIN tournaments t ON m.tournament_id = t.id WHERE t.starts_at BETWEEN ? AND ? AND m.status = 'Complete' AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL`;
+        const [playerCountRows] = await db.execute(playerCountQuery, [formattedStartDate, formattedEndDate]);
         const totalPlayers = playerCountRows[0].totalCount;
 
         // Game Stats (Filtered)
@@ -57,7 +67,7 @@ router.get('/leaderboard/overall', async (req, res) => {
             GROUP BY t.game
             ORDER BY tournament_count DESC;
         `;
-        const [games] = await db.execute(gameStatsQuery, [startDate, endDate]);
+        const [games] = await db.execute(gameStatsQuery, [formattedStartDate, formattedEndDate]);
 
         // --- Overall, All-Time Stats (Cached/Less Frequent) ---
         const overallStatsQuery = `

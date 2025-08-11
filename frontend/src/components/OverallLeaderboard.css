@@ -12,6 +12,59 @@
     margin-bottom: 1.5rem;
 }
 
+.filters-container {
+    background-color: #2c2f33;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.date-filters, .quick-filters {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.date-filters label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filters-container input[type="date"] {
+    background-color: #23272a;
+    color: #eee;
+    border: 1px solid #555;
+    padding: 0.5rem;
+    border-radius: 4px;
+}
+
+.filters-container button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 0.6rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.filters-container button:hover {
+    background-color: #0056b3;
+}
+
+.quick-filters button {
+    background-color: #3a3d42;
+}
+.quick-filters button:hover {
+    background-color: #4f545c;
+}
+
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

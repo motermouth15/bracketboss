@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import CreateTournamentModal from './CreateTournamentModal';
 import TournamentList from './TournamentList';
@@ -70,16 +70,33 @@ const Dashboard = ({ user }) => {
     }
   };
 
-  // Filtering logic based on your requirements
-  const oneMonthAgo = new Date();
-  oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-  const oneMonthFromNow = new Date();
-  oneMonthFromNow.setMonth(oneMonthFromNow.getMonth() + 1);
+  // More performant filtering logic using useMemo to categorize tournaments in a single pass.
+  const categorizedTournaments = useMemo(() => {
+    const now = new Date();
+    const oneMonthAgo = new Date(new Date().setMonth(now.getMonth() - 1));
+    const oneMonthFromNow = new Date(new Date().setMonth(now.getMonth() + 1));
 
-  const inProgress = tournaments.filter(t => t.status === 'In-Progress');
-  const openForEnrollment = tournaments.filter(t => t.status !== 'In-Progress' && t.enrollment === 'Open');
-  const upcomingScheduled = tournaments.filter(t => new Date(t.starts_at) > new Date() && new Date(t.starts_at) < oneMonthFromNow && t.status === 'Upcoming' && t.enrollment !== 'Open');
-  const recentlyClosed = tournaments.filter(t => t.status === 'Finished' && new Date(t.starts_at) > oneMonthAgo);
+    const categories = {
+      inProgress: [],
+      openForEnrollment: [],
+      upcomingScheduled: [],
+      recentlyClosed: [],
+    };
+
+    for (const t of tournaments) {
+      const startsAt = new Date(t.starts_at);
+      if (t.status === 'In-Progress') {
+        categories.inProgress.push(t);
+      } else if (t.enrollment === 'Open') {
+        categories.openForEnrollment.push(t);
+      } else if (t.status === 'Upcoming' && startsAt > now && startsAt < oneMonthFromNow) {
+        categories.upcomingScheduled.push(t);
+      } else if (t.status === 'Finished' && startsAt > oneMonthAgo) {
+        categories.recentlyClosed.push(t);
+      }
+    }
+    return categories;
+  }, [tournaments]);
 
   if (error) return <div className="message">{error}</div>;
 
@@ -108,10 +125,10 @@ const Dashboard = ({ user }) => {
               <button onClick={() => setCreateModalOpen(true)}>Create Tournament</button>
             ) : null}
           </div>
-          <TournamentList title="In Progress" tournaments={inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
-          <TournamentList title="Open For Enrollment" tournaments={openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
-          <TournamentList title="Upcoming (Next 30 Days)" tournaments={upcomingScheduled} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
-          <TournamentList title="Recently Finished (Last 30 Days)" tournaments={recentlyClosed} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+          <TournamentList title="In Progress" tournaments={categorizedTournaments.inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+          <TournamentList title="Open For Enrollment" tournaments={categorizedTournaments.openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+          <TournamentList title="Upcoming (Next 30 Days)" tournaments={categorizedTournaments.upcomingScheduled} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
+          <TournamentList title="Recently Finished (Last 30 Days)" tournaments={categorizedTournaments.recentlyClosed} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
         </>
       )}
 

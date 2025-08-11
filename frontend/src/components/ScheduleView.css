@@ -1,0 +1,64 @@
+.schedule-view-container {
+    padding: 1rem;
+}
+
+.schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.schedule-item {
+    display: flex;
+    align-items: center;
+    background-color: #2c2f33;
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    border: 1px solid #444;
+}
+
+.schedule-time {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #fff;
+    margin-right: 2rem;
+    min-width: 120px;
+}
+
+.schedule-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.match-players {
+    font-size: 1.1rem;
+    color: #eee;
+}
+
+.match-round {
+    font-size: 0.9rem;
+    color: #aaa;
+}
+
+.blackout-item {
+    background-color: #4e3437; /* A dark red to indicate a block */
+    border-color: #8c3c44;
+}
+
+.blackout-item .match-players {
+    font-style: italic;
+    color: #ffc1c1;
+}
+
+.schedule-date-header {
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #007bff;
+    color: #eee;
+    font-size: 1.4rem;
+}
+
+.schedule-list > h3:first-of-type {
+    margin-top: 0;
+}
