@@ -1,47 +1,53 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import React, { useState, useEffect } from 'react';
+import { usePaginatedData } from '../hooks/usePaginatedData';
 import './OverallLeaderboard.css';
 
-const API_URL = '/api';
-
 const OverallLeaderboard = () => {
-    const [data, setData] = useState(null);
-    const [filters, setFilters] = useState(() => {
-        const endDate = new Date();
-        const startDate = new Date();
-        startDate.setMonth(startDate.getMonth() - 3);
-        return {
-            startDate: startDate.toISOString().split('T')[0],
-            endDate: endDate.toISOString().split('T')[0],
-        };
-    });
-    const [currentPage, setCurrentPage] = useState(1);
-    const [limit, setLimit] = useState(10);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const {
+        data,
+        loading,
+        error,
+        filters,
+        setFilters,
+        currentPage,
+        setCurrentPage,
+        limit,
+    } = usePaginatedData('/leaderboard/overall', 10);
 
-    const fetchLeaderboard = useCallback(async () => {
-        setLoading(true);
-        setError('');
-        try {
-            const params = new URLSearchParams({ ...filters, page: currentPage, limit });
-            const response = await axios.get(`${API_URL}/leaderboard/overall?${params.toString()}`);
-            setData(response.data);
-        } catch (err) {
-            setError('Failed to load leaderboard data.');
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    }, [filters, currentPage, limit]);
+    // A separate state for the input fields to avoid refetching on every keystroke
+    const [inputFilters, setInputFilters] = useState(filters);
 
     useEffect(() => {
-        fetchLeaderboard();
-    }, [fetchLeaderboard]);
+        // When the active filters change (e.g., on initial load), update the input fields
+        setInputFilters(filters);
+    }, [filters]);
+
+    const handleFilterInputChange = (e) => {
+        setInputFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    };
 
     const handleApplyFilters = () => {
         setCurrentPage(1);
-        fetchLeaderboard();
+        setFilters(inputFilters);
+    };
+
+    const setDateRange = (days) => {
+        const endDate = new Date();
+        const startDate = new Date();
+        if (days === 'lastYear') {
+            const lastYear = endDate.getFullYear() - 1;
+            startDate.setFullYear(lastYear, 0, 1);
+            endDate.setFullYear(lastYear, 11, 31);
+        } else {
+            startDate.setDate(endDate.getDate() - days);
+        }
+        const newFilters = {
+            startDate: startDate.toISOString().split('T')[0],
+            endDate: endDate.toISOString().split('T')[0],
+        };
+        setInputFilters(newFilters);
+        setFilters(newFilters);
+        setCurrentPage(1);
     };
 
     if (loading && !data) return <p className="message">Loading leaderboard...</p>;
@@ -54,7 +60,16 @@ const OverallLeaderboard = () => {
     return (
         <div className="overall-leaderboard-container">
             <div className="filters-container">
-                {/* Date Filters */}
+                <div className="date-filters">
+                    <label>Start Date: <input type="date" name="startDate" value={inputFilters.startDate} onChange={handleFilterInputChange} /></label>
+                    <label>End Date: <input type="date" name="endDate" value={inputFilters.endDate} onChange={handleFilterInputChange} /></label>
+                    <button onClick={handleApplyFilters}>Apply</button>
+                </div>
+                <div className="quick-filters">
+                    <button onClick={() => setDateRange(90)}>Last 90 Days</button>
+                    <button onClick={() => setDateRange(365)}>Last 365 Days</button>
+                    <button onClick={() => setDateRange('lastYear')}>Last Calendar Year</button>
+                </div>
             </div>
 
             <div className="stats-grid">

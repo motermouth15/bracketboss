@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaGamepad, FaUsers } from 'react-icons/fa';
+import { FaGamepad, FaUsers, FaClock, FaHourglassHalf } from 'react-icons/fa';
 import './TournamentCard.css';
 
 const StatusIndicator = ({ status, enrollment }) => {
@@ -41,7 +41,11 @@ const TournamentCard = ({ tournament, user, isEnrolled, onEnroll, onUnenroll }) 
                 {tournament.max_participants && ` / ${tournament.max_participants}`}
             </span>
         </p>
-        <p>Starts: {new Date(tournament.starts_at).toLocaleDateString()}</p>
+        <div className="card-timing-details">
+            <span className="card-detail"><FaClock className="detail-icon" /> {tournament.match_time_minutes} min / match</span>
+            <span className="card-detail"><FaHourglassHalf className="detail-icon" /> {tournament.cool_off_minutes} min cool-down</span>
+        </div>
+        <p className="card-start-time">Starts: {new Date(tournament.starts_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</p>
         {canEnroll && (
           <div className="card-footer">
             {isEnrolled ? (

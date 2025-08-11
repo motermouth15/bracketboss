@@ -44,6 +44,12 @@
     color: #888;
 }
 
+.card-timing-details {
+    display: flex;
+    gap: 1.5rem;
+    color: #aaa;
+}
+
 .card-footer {
     margin-top: 1rem;
     text-align: right;

@@ -9,6 +9,8 @@ const CreateTournamentModal = ({ onClose, onTournamentCreated }) => {
     const [game, setGame] = useState('');
     const [startsAt, setStartsAt] = useState('');
     const [maxParticipants, setMaxParticipants] = useState('');
+    const [matchTime, setMatchTime] = useState('15');
+    const [coolOffTime, setCoolOffTime] = useState('5');
     const [enrollment, setEnrollment] = useState('Open');
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -24,6 +26,8 @@ const CreateTournamentModal = ({ onClose, onTournamentCreated }) => {
                 game,
                 starts_at: startsAt,
                 max_participants: maxParticipants ? parseInt(maxParticipants, 10) : null,
+                match_time_minutes: matchTime ? parseInt(matchTime, 10) : 15,
+                cool_off_minutes: coolOffTime ? parseInt(coolOffTime, 10) : 5,
                 enrollment,
             });
             onTournamentCreated(newTournament);
@@ -53,9 +57,19 @@ const CreateTournamentModal = ({ onClose, onTournamentCreated }) => {
                         <label htmlFor="startsAt">Start Date</label>
                         <input type="datetime-local" id="startsAt" value={startsAt} onChange={e => setStartsAt(e.target.value)} required />
                     </div>
-                    <div className="form-group">
-                        <label htmlFor="maxParticipants">Max Participants (optional)</label>
-                        <input type="number" id="maxParticipants" value={maxParticipants} onChange={e => setMaxParticipants(e.target.value)} placeholder="e.g., 16" min="2" />
+                    <div className="form-row">
+                        <div className="form-group">
+                            <label htmlFor="maxParticipants">Max Participants</label>
+                            <input type="number" id="maxParticipants" value={maxParticipants} onChange={e => setMaxParticipants(e.target.value)} placeholder="Optional" min="2" />
+                        </div>
+                        <div className="form-group">
+                            <label htmlFor="matchTime">Match Time (min)</label>
+                            <input type="number" id="matchTime" value={matchTime} onChange={e => setMatchTime(e.target.value)} required min="1" />
+                        </div>
+                        <div className="form-group">
+                            <label htmlFor="coolOffTime">Cool-down (min)</label>
+                            <input type="number" id="coolOffTime" value={coolOffTime} onChange={e => setCoolOffTime(e.target.value)} required min="0" />
+                        </div>
                     </div>
                     <div className="form-group">
                         <label htmlFor="enrollment">Initial Enrollment Status</label>

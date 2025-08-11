@@ -146,8 +146,45 @@ const setupDatabase = async () => {
         );
     `);
     console.log('Matches table checked/created.');
-    } catch (error)
-    {
+
+    // Add scheduling columns to matches table if they don't exist
+    const [matchColumns] = await db.execute(`
+        SELECT COUNT(*) as count 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'matches' AND COLUMN_NAME = 'scheduled_start_time'
+    `, [process.env.DB_NAME]);
+
+    if (matchColumns[0].count === 0) {
+        console.log("Adding scheduling columns to matches table...");
+        await db.execute('ALTER TABLE matches ADD COLUMN scheduled_start_time DATETIME DEFAULT NULL AFTER status');
+        await db.execute('ALTER TABLE matches ADD COLUMN scheduled_end_time DATETIME DEFAULT NULL AFTER scheduled_start_time');
+    }
+
+    // Add placeholder columns to matches table if they don't exist
+    const [placeholderColumns] = await db.execute(`
+        SELECT COUNT(*) as count 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'matches' AND COLUMN_NAME = 'player1_placeholder'
+    `, [process.env.DB_NAME]);
+
+    if (placeholderColumns[0].count === 0) {
+        console.log("Adding placeholder columns to matches table...");
+        await db.execute('ALTER TABLE matches ADD COLUMN player1_placeholder VARCHAR(255) DEFAULT NULL AFTER winner_id');
+        await db.execute('ALTER TABLE matches ADD COLUMN player2_placeholder VARCHAR(255) DEFAULT NULL AFTER player1_placeholder');
+    }
+
+    // Add blackout_times column to tournaments table if it doesn't exist
+    const [blackoutColumns] = await db.execute(`
+        SELECT COUNT(*) as count 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'tournaments' AND COLUMN_NAME = 'blackout_times'
+    `, [process.env.DB_NAME]);
+
+    if (blackoutColumns[0].count === 0) {
+        console.log("Adding 'blackout_times' column to tournaments table...");
+        await db.execute('ALTER TABLE tournaments ADD COLUMN blackout_times JSON DEFAULT NULL AFTER cool_off_minutes');
+    }
+    } catch (error) {
         console.error('Error setting up database:', error);
         throw error;
     }

@@ -1,0 +1,149 @@
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background-color: #2c2f33;
+    padding: 2rem;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    border: 1px solid #444;
+    color: #fff;
+}
+
+.modal-content h2 {
+    margin-top: 0;
+    border-bottom: 1px solid #555;
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.modal-content .form-group {
+    margin-bottom: 1.5rem;
+}
+
+.modal-content .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+}
+
+.modal-content .form-group input,
+.modal-content .react-datetime-picker {
+    width: 100%;
+    padding: 0.5rem;
+    background-color: #1e1f22;
+    border: 1px solid #555;
+    color: #fff;
+    border-radius: 4px;
+}
+
+.modal-content .react-datetime-picker__wrapper {
+    border: none;
+}
+
+.modal-content .react-datetime-picker__inputGroup__input {
+    color: #fff;
+    /* Give number inputs some base width and remove browser default styling */
+    min-width: 0.8em;
+    -moz-appearance: textfield;
+    appearance: textfield;
+    background-color: transparent;
+    border: none;
+}
+
+/* Remove number input spinners for a cleaner look */
+.modal-content .react-datetime-picker__inputGroup__input::-webkit-outer-spin-button,
+.modal-content .react-datetime-picker__inputGroup__input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.modal-content .react-datetime-picker__inputGroup__divider,
+.modal-content .react-datetime-picker__inputGroup__leadingZero {
+    color: #ccc;
+}
+
+/* Make calendar and clock dark-theme friendly */
+.react-calendar,
+.react-clock {
+    background-color: #3a3d40 !important;
+    border-color: #555 !important;
+    color: #fff;
+}
+
+.react-calendar__tile,
+.react-clock__tile {
+    color: #fff;
+}
+
+.react-calendar__tile:enabled:hover,
+.react-calendar__tile:enabled:focus,
+.react-clock__tile:enabled:hover,
+.react-clock__tile:enabled:focus {
+    background-color: #5a6268;
+}
+
+.react-calendar__tile--now {
+    background: #007bff;
+}
+
+.react-calendar__tile--active {
+    background: #0056b3;
+}
+
+.react-clock__hand__body,
+.react-clock__hand__cap {
+    background: #007bff !important;
+}
+
+.react-calendar__navigation button:enabled:hover,
+.react-calendar__navigation button:enabled:focus {
+    background-color: #5a6268;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #555;
+}
+
+.modal-actions button {
+    padding: 0.6rem 1.2rem;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s;
+}
+
+.modal-actions .button-primary {
+    background-color: #007bff;
+    color: white;
+}
+
+.modal-actions .button-primary:hover {
+    background-color: #0056b3;
+}
+
+.modal-actions button[type="button"] {
+    background-color: #6c757d;
+    color: white;
+}
+
+.modal-actions button[type="button"]:hover {
+    background-color: #5a6268;
+}

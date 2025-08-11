@@ -1,10 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
+import DateTimePicker from 'react-datetime-picker';
 import MatchCard from './MatchCard';
 import TournamentLeaderboard from './TournamentLeaderboard.js';
 import AdminEnrollment from './AdminEnrollment';
+import ScheduleView from './ScheduleView';
+import EditTournamentModal from './EditTournamentModal.js';
 import './TournamentDetail.css';
+import 'react-datetime-picker/dist/DateTimePicker.css';
+import 'react-calendar/dist/Calendar.css';
+import 'react-clock/dist/Clock.css';
 
 const API_URL = '/api';
 
@@ -15,6 +21,10 @@ const TournamentDetail = ({ user }) => {
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
     const [activeTab, setActiveTab] = useState('bracket');
+    const [blackouts, setBlackouts] = useState([]);
+    const [newBlackoutStart, setNewBlackoutStart] = useState(new Date());
+    const [newBlackoutEnd, setNewBlackoutEnd] = useState(new Date());
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
     const fetchTournament = useCallback(async () => {
         try {
@@ -34,6 +44,17 @@ const TournamentDetail = ({ user }) => {
         fetchTournament();
     }, [fetchTournament]);
 
+    // Sync local blackout state when tournament data is fetched or updated
+    useEffect(() => {
+        if (tournament?.blackout_times) {
+            setBlackouts(tournament.blackout_times.map(b => ({
+                start: new Date(b.start),
+                end: new Date(b.end)
+            })));
+        } else {
+            setBlackouts([]);
+        }
+    }, [tournament]);
     // Helper function to show temporary feedback messages
     const showTemporaryMessage = (msg) => {
         setMessage(msg);
@@ -100,26 +121,38 @@ const TournamentDetail = ({ user }) => {
     };
 
     const handleSelfEnroll = async () => {
+        // Optimistic update: add user to participants list immediately
+        const originalParticipants = tournament.participants;
+        const newParticipant = { id: user.id, name: user.name, username: user.username };
+        setTournament(prev => ({
+            ...prev,
+            participants: [...prev.participants, newParticipant]
+        }));
+
         try {
             await axios.post(`${API_URL}/tournaments/${id}/enroll`);
             showTemporaryMessage('Successfully enrolled!');
-            // Refetch tournament data to update participant list and button state
-            fetchTournament();
         } catch (err) {
+            // Revert on error
+            setTournament(prev => ({ ...prev, participants: originalParticipants }));
             showTemporaryMessage(err.response?.data?.message || 'Failed to enroll.');
         }
     };
 
     const handleSelfUnenroll = async () => {
-        if (!window.confirm("Are you sure you want to unenroll from this tournament?")) {
-            return;
-        }
+        // Optimistic update: remove user from participants list immediately
+        const originalParticipants = tournament.participants;
+        setTournament(prev => ({
+            ...prev,
+            participants: prev.participants.filter(p => p.id !== user.id)
+        }));
+
         try {
             await axios.delete(`${API_URL}/tournaments/${id}/enroll`);
             showTemporaryMessage('Successfully unenrolled.');
-            // Refetch tournament data to update participant list and button state
-            fetchTournament();
         } catch (err) {
+            // Revert on error
+            setTournament(prev => ({ ...prev, participants: originalParticipants }));
             showTemporaryMessage(err.response?.data?.message || 'Failed to unenroll.');
         }
     };
@@ -154,6 +187,55 @@ const TournamentDetail = ({ user }) => {
         }
     };
 
+    const handleGenerateSchedule = async () => {
+        if (!window.confirm("This will generate a schedule for all pending matches based on the tournament's start time. Continue?")) {
+            return;
+        }
+        try {
+            const { data: responseData } = await axios.post(`${API_URL}/tournaments/${id}/schedule`);
+            // The API might return a message object or an array of matches.
+            if (Array.isArray(responseData)) {
+                setTournament(prev => ({ ...prev, matches: responseData }));
+                showTemporaryMessage('Schedule generated successfully!');
+            } else {
+                // If it's not an array, it's likely the message object.
+                showTemporaryMessage(responseData.message || 'Schedule is already up to date.');
+            }
+            setActiveTab('schedule'); // Switch to the schedule tab
+        } catch (err) {
+            showTemporaryMessage(err.response?.data?.message || 'Failed to generate schedule.');
+        }
+    };
+
+    const handleAddBlackout = () => {
+        if (newBlackoutEnd <= newBlackoutStart) {
+            showTemporaryMessage("Blackout end time must be after the start time.");
+            return;
+        }
+        setBlackouts([...blackouts, { start: newBlackoutStart, end: newBlackoutEnd }]);
+    };
+
+    const handleRemoveBlackout = (indexToRemove) => {
+        setBlackouts(blackouts.filter((_, index) => index !== indexToRemove));
+    };
+
+    const handleUpdateTournamentSettings = async () => {
+        try {
+            // We send the whole tournament object back, with the updated blackouts list
+            const updatedTournamentData = {
+                ...tournament,
+                blackout_times: blackouts,
+            };
+            // The PUT request returns the updated tournament object.
+            // We can use this response to update state directly, avoiding a separate refetch.
+            const { data: updatedTournament } = await axios.put(`${API_URL}/tournaments/${id}`, updatedTournamentData);
+            setTournament(prev => ({ ...prev, ...updatedTournament }));
+            showTemporaryMessage('Schedule settings updated successfully!');
+        } catch (err) {
+            showTemporaryMessage(err.response?.data?.message || 'Failed to update tournament settings.');
+        }
+    };
+
     if (loading) return <div className="message">Loading...</div>;
     if (error) return <div className="message">{error}</div>;
     if (!tournament) return <div className="message">Tournament not found.</div>;
@@ -161,22 +243,39 @@ const TournamentDetail = ({ user }) => {
     const isEnrolled = tournament.participants.some(p => p.id === user?.id);
     const isFull = tournament.max_participants !== null && tournament.participants.length >= tournament.max_participants;
 
+    const handleUpdateSuccess = (updatedTournament) => {
+        setTournament(prev => ({ ...prev, ...updatedTournament }));
+        setIsEditModalOpen(false);
+        showTemporaryMessage('Tournament details updated successfully!');
+    };
+
     return (
         <div className="tournament-detail-container">
+            {isEditModalOpen && <EditTournamentModal tournament={tournament} onClose={() => setIsEditModalOpen(false)} onUpdateSuccess={handleUpdateSuccess} />}
             <header className="tournament-detail-header">
                 <h1>{tournament.name}</h1>
                 <h2>{tournament.game}</h2>
+                <div className="tournament-meta-details">
+                    <span><strong>Match Time:</strong> {tournament.match_time_minutes} minutes</span>
+                    <span><strong>Cool-down:</strong> {tournament.cool_off_minutes} minutes</span>
+                </div>
             </header>
 
             {message && <p className="message message-feedback">{message}</p>}
 
             {user && user.is_admin ? (
                 <div className="admin-actions">
+                    {tournament.status === 'Upcoming' && (
+                        <button onClick={() => setIsEditModalOpen(true)} className="button-secondary">Edit Details</button>
+                    )}
                     {tournament.matches.length === 0 && tournament.participants.length >= 2 && (
                         <button onClick={handleGenerateBracket}>Generate Bracket</button>
                     )}
                     {tournament.matches.length > 0 && tournament.matches.every(m => m.winner_id === null) && (
                         <button onClick={handleResetBracket} className="button-danger">Reset Bracket</button>
+                    )}
+                    {tournament.matches.length > 0 && tournament.matches.some(m => !m.scheduled_start_time) && (
+                        <button onClick={handleGenerateSchedule} className="button-primary">Generate Schedule</button>
                     )}
                     {tournament.status === 'Upcoming' && (
                         <button onClick={handleToggleEnrollment} className="button-secondary">{tournament.enrollment === 'Open' ? 'Close Enrollment' : 'Open Enrollment'}</button>
@@ -187,7 +286,9 @@ const TournamentDetail = ({ user }) => {
             {user && !user.is_admin && tournament.enrollment === 'Open' && (
                 <div className="user-actions">
                     {isEnrolled ? (
-                        <button onClick={handleSelfUnenroll} className="button-danger">Unenroll from Tournament</button>
+                        <button onClick={() => {
+                            if (window.confirm("Are you sure you want to unenroll from this tournament?")) handleSelfUnenroll();
+                        }} className="button-danger">Unenroll from Tournament</button>
                     ) : isFull ? (
                         <button className="button-primary" disabled>Tournament Full</button>
                     ) : (
@@ -199,6 +300,7 @@ const TournamentDetail = ({ user }) => {
             <div className="tabs">
                 <button className={`tab-button ${activeTab === 'bracket' ? 'active' : ''}`} onClick={() => setActiveTab('bracket')}>Bracket</button>
                 <button className={`tab-button ${activeTab === 'leaderboard' ? 'active' : ''}`} onClick={() => setActiveTab('leaderboard')}>Leaderboard</button>
+                <button className={`tab-button ${activeTab === 'schedule' ? 'active' : ''}`} onClick={() => setActiveTab('schedule')}>Schedule</button>
             </div>
 
             {activeTab === 'bracket' && (
@@ -250,6 +352,42 @@ const TournamentDetail = ({ user }) => {
 
             {activeTab === 'leaderboard' && (
                 <TournamentLeaderboard tournamentId={id} />
+            )}
+
+            {activeTab === 'schedule' && (
+                <>
+                    {user && user.is_admin && tournament.status === 'Upcoming' && (
+                        <div className="admin-settings-panel">
+                            <h3>Schedule Settings</h3>
+                            <p>Block out times when matches should not be scheduled. Changes here must be saved before generating a schedule.</p>
+                            <div className="blackout-list">
+                                {blackouts.map((b, index) => (
+                                    <div key={index} className="blackout-item">
+                                        <span>
+                                            {b.start.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })} - {b.end.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                                        </span>
+                                        <button onClick={() => handleRemoveBlackout(index)} className="remove-btn" title="Remove Blackout">&times;</button>
+                                    </div>
+                                ))}
+                                {blackouts.length === 0 && <p>No blackout periods defined.</p>}
+                            </div>
+                            <div className="add-blackout-form">
+                                <h4>Add New Blackout</h4>
+                                <div className="date-picker-group">
+                                    <label>Start:</label>
+                                    <DateTimePicker onChange={setNewBlackoutStart} value={newBlackoutStart} />
+                                </div>
+                                <div className="date-picker-group">
+                                    <label>End:</label>
+                                    <DateTimePicker onChange={setNewBlackoutEnd} value={newBlackoutEnd} />
+                                </div>
+                                <button onClick={handleAddBlackout}>Add Blackout Period</button>
+                            </div>
+                            <button onClick={handleUpdateTournamentSettings} className="button-primary save-settings-btn">Save Schedule Settings</button>
+                        </div>
+                    )}
+                    <ScheduleView matches={tournament.matches} blackoutTimes={tournament.blackout_times} />
+                </>
             )}
         </div>
     );

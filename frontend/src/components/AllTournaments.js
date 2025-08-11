@@ -1,53 +1,32 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import React, { useState, useEffect } from 'react';
+import { usePaginatedData } from '../hooks/usePaginatedData';
 import { Link } from 'react-router-dom';
 import './AllTournaments.css';
 
-const API_URL = '/api';
-
 const AllTournaments = () => {
-    const [data, setData] = useState({ tournaments: [], pagination: {} });
-    const [filters, setFilters] = useState(() => {
-        const endDate = new Date();
-        const startDate = new Date();
-        startDate.setMonth(startDate.getMonth() - 3);
-        return {
-            startDate: startDate.toISOString().split('T')[0],
-            endDate: endDate.toISOString().split('T')[0],
-        };
-    });
-    const [currentPage, setCurrentPage] = useState(1);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const {
+        data,
+        loading,
+        error,
+        filters,
+        setFilters,
+        currentPage,
+        setCurrentPage,
+    } = usePaginatedData('/tournaments/archive', 15);
 
-    const fetchTournaments = useCallback(async () => {
-        setLoading(true);
-        setError('');
-        try {
-            const params = new URLSearchParams({ ...filters, page: currentPage, limit: 15 });
-            const response = await axios.get(`${API_URL}/tournaments/archive?${params.toString()}`);
-            setData(response.data);
-        } catch (err) {
-            setError('Failed to load tournaments.');
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    }, [filters, currentPage]);
+    const [inputFilters, setInputFilters] = useState(filters);
 
     useEffect(() => {
-        fetchTournaments();
-    }, [fetchTournaments]);
+        setInputFilters(filters);
+    }, [filters]);
 
     const handleFilterChange = (e) => {
-        setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
+        setInputFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
     const handleApplyFilters = () => {
         setCurrentPage(1);
-        // The fetch is triggered by the useEffect hook when currentPage/filters change,
-        // but we call it here to ensure it runs immediately after a button click.
-        fetchTournaments();
+        setFilters(inputFilters);
     };
 
     const setDateRange = (days) => {
@@ -60,12 +39,18 @@ const AllTournaments = () => {
         } else {
             startDate.setDate(endDate.getDate() - days);
         }
-        setFilters({
+        const newFilters = {
             startDate: startDate.toISOString().split('T')[0],
             endDate: endDate.toISOString().split('T')[0],
-        });
+        };
+        setInputFilters(newFilters);
+        setFilters(newFilters);
         setCurrentPage(1);
     };
+
+    if (loading && !data) return <p className="message">Loading...</p>;
+    if (error) return <p className="message message-error">{error}</p>;
+    if (!data) return null;
 
     const { tournaments, pagination } = data;
 
@@ -74,8 +59,8 @@ const AllTournaments = () => {
             <h1>Tournament Archive</h1>
             <div className="filters-container">
                 <div className="date-filters">
-                    <label>Start Date: <input type="date" name="startDate" value={filters.startDate} onChange={handleFilterChange} /></label>
-                    <label>End Date: <input type="date" name="endDate" value={filters.endDate} onChange={handleFilterChange} /></label>
+                    <label>Start Date: <input type="date" name="startDate" value={inputFilters.startDate} onChange={handleFilterChange} /></label>
+                    <label>End Date: <input type="date" name="endDate" value={inputFilters.endDate} onChange={handleFilterChange} /></label>
                     <button onClick={handleApplyFilters}>Apply</button>
                 </div>
                 <div className="quick-filters">
@@ -85,9 +70,7 @@ const AllTournaments = () => {
                 </div>
             </div>
 
-            {loading && <p className="message">Loading...</p>}
-            {error && <p className="message message-error">{error}</p>}
-            {!loading && !error && (
+            {!loading && (
                 <>
                     <div className="table-container">
                         <table className="tournaments-table">

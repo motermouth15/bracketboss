@@ -1,0 +1,30 @@
+.leaderboard-container {
+    padding: 1rem;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #2c2f33;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #444;
+}
+
+.leaderboard-table th {
+    background-color: #3a3d42;
+    font-weight: bold;
+    color: #eee;
+}
+
+.leaderboard-table tbody tr:hover {
+    background-color: #383b3f;
+}
+
+.leaderboard-table td:first-child {
+    font-weight: bold;
+}
