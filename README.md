@@ -1,21 +1,28 @@
 # BracketBoss - Tournament Bracket Manager
 
-This is a web-based application for managing office gaming tournaments. It uses a React frontend, a Node.js backend with Express, a MySQL database for persistent storage, and an Nginx reverse proxy. The entire application is containerized with Docker Compose for easy setup and deployment.
+This is a full-stack web application for creating and managing office gaming tournaments. It uses a React frontend, a Node.js/Express backend, a MySQL database, and an Nginx reverse proxy, all containerized with Docker for easy setup and deployment.
 
 ## Features
-- **User Authentication**: Secure login system for both regular users and administrators. Supports local password-based auth for admins and a department/user selection for non-admins.
-- **Persistent Sessions**: User sessions are stored in the MySQL database, ensuring users remain logged in across server restarts.
-- **Admin Dashboard**: A dedicated User Management page for admins to:
-  - View all registered users.
-  - Bulk-create new users.
-  - Promote/demote admin status.
-  - Archive and delete users.
+- **User & Session Management**:
+  - Secure, role-based authentication (Admin vs. User).
+  - Admins log in with a username and password.
+  - Regular users select their department and name to log in.
+  - Users can set or change their own password via a user menu.
+  - Persistent sessions are stored in the database.
+- **Admin Controls**:
+  - **User Management**: A dedicated dashboard to view, bulk-create, rename, archive, and delete users.
+  - **Role Management**: Promote users to admin (setting a password) or revoke admin rights.
+  - **Theme Selector**: Admins can switch between multiple UI themes (Default, Dark, Forest).
 - **Tournament Management**:
-  - Admins can create new tournaments.
-  - Admins can enroll/remove participants before a tournament starts.
-  - Automated single-elimination bracket generation with random seeding.
-  - Admins can reset a generated bracket if no matches have been played.
-- **Match Management**: Admins can declare winners for each match, which automatically advances the winner to the next round.
+- **Lifecycle**: Admins can create, edit, and manage tournaments through a dedicated UI.
+  - **Enrollment**: Users can self-enroll in open tournaments. Admins can also manually add/remove participants.
+  - **Bracket Generation**: Automatically generates a single-elimination bracket with random seeding and bye handling.
+  - **Match Management**: Admins can declare winners for each match, which automatically advances the winner to the next round. They can also reset individual match results.
+  - **Scheduling**: Admins can define blackout periods and automatically generate a match schedule based on the tournament's start time and match durations.
+- **User-Facing Features**:
+  - **Dashboard**: View upcoming, in-progress, and recently finished tournaments.
+  - **Tournament Details**: View the live bracket, participant list, schedule, and tournament-specific leaderboard.
+  - **Leaderboards**: View an overall, filterable leaderboard to see all-time stats.
 
 ## Project Structure
 ```
@@ -28,6 +35,7 @@ This is a web-based application for managing office gaming tournaments. It uses 
 │   │   └── auth.js
 │   ├── routes/
 │   │   ├── auth.js
+│   │   ├── leaderboard.js
 │   │   ├── tournaments.js
 │   │   └── users.js
 │   ├── Dockerfile
@@ -72,6 +80,7 @@ The following variables need to be set in your `.env` file:
 
 ### Application
 - `PROXY_PORT`: The port on your host machine that the application will be accessible from (defaults to `80`).
+- `CORS_ORIGIN`: The full URL of the frontend application (e.g., `http://localhost:3000` for development, `https://bracketboss.com` for production).
 - `SESSION_SECRET`: A long, random string used to secure user sessions.
 - `ADMIN_USER`: The username for the default administrator account created on first startup.
 - `ADMIN_PASSWORD`: The password for the default administrator account.
@@ -83,8 +92,8 @@ The following variables need to be set in your `.env` file:
 - `LDAP_SEARCH_BASE`: The base DN to search for users.
 - `LDAP_SEARCH_FILTER`: The filter to find a user by their username.
 
-## Future Improvements
-- **User Self-Enrollment**: Allow logged-in users to enroll themselves in upcoming tournaments.
-- **Real-time Updates**: Implement WebSockets to provide live updates for brackets and leaderboards.
-- **UI/UX Enhancements**: Improve the visual design, add animations, and create a more polished user experience.
-- **Tournament Creation Form**: Build a dedicated UI for admins to create new tournaments instead of relying on database seeding.
+## Possible Future Improvements
+- **Global User Sign-up Toggle**: An admin setting to enable or disable the non-admin user selection login flow, effectively making the system admin-only if desired.
+- **Bracket Variety**: Support for double-elimination and round-robin tournament formats.
+- **Real-time Updates**: Implement WebSockets to provide live updates for brackets and leaderboards as matches are completed.
+- **User Profiles**: Allow users to view their own match history and statistics across all tournaments.
