@@ -1,18 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import DepartmentStep from './login/DepartmentStep';
-import UserStep from './login/UserStep';
-import PasswordStep from './login/PasswordStep';
-import AdminLoginStep from './login/AdminLoginStep';
-
 
 const API_URL = '/api';
 
 const LoginModal = ({ onClose, onLoginSuccess }) => {
-  const [step, setStep] = useState('departments'); // departments, users, password, admin
+  const [step, setStep] = useState('departments'); // departments, users, password
   const [departments, setDepartments] = useState([]);
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -61,24 +57,12 @@ const LoginModal = ({ onClose, onLoginSuccess }) => {
     setIsLoading(false);
   };
 
-  const handlePasswordSubmit = async (password) => {
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
     setIsLoading(true);
     setError('');
     try {
       const { data } = await axios.post(`${API_URL}/login`, { username: selectedUser.username, password });
-      onLoginSuccess(data.user);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Incorrect password or login failed.');
-    }
-    setIsLoading(false);
-  };
-
-  const handleAdminLoginSubmit = async ({ username, password }) => {
-    setIsLoading(true);
-    setError('');
-    try {
-      // This uses the original /api/login endpoint for a direct username/password check
-      const { data } = await axios.post(`${API_URL}/login`, { username, password });
       onLoginSuccess(data.user);
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed.');
@@ -86,24 +70,54 @@ const LoginModal = ({ onClose, onLoginSuccess }) => {
     setIsLoading(false);
   };
 
-  const renderCurrentStep = () => {
+  const renderStep = () => {
     if (isLoading) return <div className="login-loader">Loading...</div>;
 
     switch (step) {
-      case 'admin':
-        return <AdminLoginStep onSubmit={handleAdminLoginSubmit} onBack={() => { setError(''); setStep('departments'); }} />;
-      case 'password':
-        return <PasswordStep user={selectedUser} onSubmit={handlePasswordSubmit} onBack={() => { setError(''); setStep('users'); }} />;
       case 'users':
-        return <UserStep users={users} onSelect={handleUserSelect} onBack={() => { setError(''); setStep('departments'); }} />;
+        return (
+          <>
+            <h2>Select Your Name</h2>
+            <ul className="login-list">
+              {users.map(user => (
+                <li key={user.id}>
+                  <button onClick={() => handleUserSelect(user)}>{user.name}</button>
+                </li>
+              ))}
+            </ul>
+            <button className="back-button" onClick={() => setStep('departments')}>Back to Departments</button>
+          </>
+        );
+      case 'password':
+        return (
+          <>
+            <h2>Enter Password for {selectedUser.name}</h2>
+            <form onSubmit={handlePasswordSubmit} className="login-password-form">
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                autoFocus
+                required
+              />
+              <button type="submit">Login</button>
+            </form>
+            <button className="back-button" onClick={() => setStep('users')}>Back to User List</button>
+          </>
+        );
       case 'departments':
       default:
         return (
           <>
-            <DepartmentStep departments={departments} onSelect={handleDepartmentSelect} />
-            <div className="admin-login-link-container">
-              <button className="admin-login-link" onClick={() => { setError(''); setStep('admin'); }}>Admin Login</button>
-            </div>
+            <h2>Select Your Department</h2>
+            <ul className="login-list">
+              {departments.map(dept => (
+                <li key={dept}>
+                  <button onClick={() => handleDepartmentSelect(dept)}>{dept}</button>
+                </li>
+              ))}
+            </ul>
           </>
         );
     }
@@ -114,7 +128,7 @@ const LoginModal = ({ onClose, onLoginSuccess }) => {
       <div className="modal-content" onClick={e => e.stopPropagation()}>
         <button className="close-button" onClick={onClose}>&times;</button>
         {error && <p className="message">{error}</p>}
-        {renderCurrentStep()}
+        {renderStep()}
       </div>
     </div>
   );

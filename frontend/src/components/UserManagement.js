@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { FaTrash, FaUserShield, FaUser, FaArchive, FaUndo } from 'react-icons/fa';
-import './UserManagement.css'; // We will create this file next
+import { FaTrash, FaUserShield, FaUser, FaArchive, FaUndo, FaPencilAlt } from 'react-icons/fa';
+import './UserManagement.css';
+import RenameUserModal from './RenameUserModal';
 
 const API_URL = '/api';
 
@@ -66,6 +67,7 @@ const UserManagement = () => {
     const [newUsernames, setNewUsernames] = useState('');
     const [newUserDepartment, setNewUserDepartment] = useState('');
     const [userToPromote, setUserToPromote] = useState(null);
+    const [userToRename, setUserToRename] = useState(null);
 
     const fetchUsersAndDepartments = useCallback(async () => {
         setLoading(true);
@@ -171,17 +173,30 @@ const UserManagement = () => {
         setUsers(prev => prev.map(u => u.id === userId ? { ...u, is_admin: true } : u));
     };
 
+    const handleUserRenamed = (updatedUser) => {
+        setUsers(prev => prev.map(u => u.id === updatedUser.id ? updatedUser : u));
+        setUserToRename(null);
+        showTemporaryMessage('User renamed successfully!');
+    };
+
     if (loading) return <div className="message">Loading user data...</div>;
     if (error) return <div className="message">{error}</div>;
 
     return (
         <div className="user-management-container">
             {message && <p className="message message-feedback">{message}</p>}
-            {userToPromote && (
+            {userToPromote && ( // Promote to Admin Modal
                 <SetPasswordModal 
                     user={userToPromote} 
                     onClose={() => setUserToPromote(null)} 
                     onPasswordSet={handlePasswordSet}
+                />
+            )}
+            {userToRename && ( // Rename User Modal
+                <RenameUserModal
+                    user={userToRename}
+                    onClose={() => setUserToRename(null)}
+                    onUserRenamed={handleUserRenamed}
                 />
             )}
 
@@ -240,6 +255,12 @@ const UserManagement = () => {
                                 </td>
                                 <td>{user.is_admin ? 'Admin' : 'User'}</td>
                                 <td className="actions-cell">
+                                    <button 
+                                        title="Rename User"
+                                        className="icon-button"
+                                        onClick={() => setUserToRename(user)}>
+                                        <FaPencilAlt />
+                                    </button>
                                     <button 
                                         title={user.is_admin ? "Revoke Admin" : "Make Admin"} 
                                         className="icon-button" 

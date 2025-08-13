@@ -1,33 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import ThemeSelector from './ThemeSelector';
+import UserDropdown from './UserDropdown';
+import ChangePasswordModal from './ChangePasswordModal';
 import { FaCrown } from 'react-icons/fa';
-import { Link, NavLink } from 'react-router-dom';
+import './Header.css';
 
 const Header = ({ user, onLoginClick, handleLogout }) => {
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+
   return (
-    <header className="app-header">
-      <div className="app-title">
-        <FaCrown className="title-icon" />
-        <Link to="/" className="app-logo-link">
-          <h1>BracketBoss</h1>
-        </Link>
-      </div>
-      <div className="auth-section">
-        {!user ? (
-          <button onClick={onLoginClick}>Login</button>
-        ) : (
-          <div className="user-info">
-            {/* Use user.name for a more personal greeting, falling back to username if needed */}
-            <span>Welcome, {user.name || user.username}!</span>
-            {user.is_admin ? (
-              <NavLink to="/admin/users" className="nav-link">
-                User Management
-              </NavLink>
-            ) : null}
-            <button onClick={handleLogout}>Logout</button>
-          </div>
-        )}
-      </div>
-    </header>
+    <>
+      <header className="app-header">
+        <div className="app-title">
+          <Link to="/" className="header-title-link">
+            <FaCrown className="title-icon" />
+            <h1>BracketBoss</h1>
+          </Link>
+        </div>
+        <div className="header-controls">
+          {user && user.is_admin && <ThemeSelector />}
+          {user ? (
+            <div className="user-info">
+              {user.is_admin && <Link to="/admin/users" className="button-secondary">Manage Users</Link>}
+              <UserDropdown
+                user={user}
+                onLogout={handleLogout}
+                onChangePassword={() => setIsPasswordModalOpen(true)}
+              />
+            </div>
+          ) : (
+            <button onClick={onLoginClick} className="button">Login</button>
+          )}
+        </div>
+      </header>
+      {isPasswordModalOpen && (
+        <ChangePasswordModal
+          user={user}
+          onClose={() => setIsPasswordModalOpen(false)}
+        />
+      )}
+    </>
   );
 };
 

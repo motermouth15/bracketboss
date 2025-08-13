@@ -57,8 +57,22 @@ const configurePassport = () => {
         const [source, identifier] = id.split(/:(.*)/s);
         try {
             if (source === 'local') {
-                const [rows] = await db.execute('SELECT id, username, name, department, is_admin, is_active FROM users WHERE id = ?', [identifier]);
-                done(null, rows.length ? rows[0] : null);
+                const [rows] = await db.execute('SELECT id, username, name, department, is_admin, is_active, password FROM users WHERE id = ?', [identifier]);
+                if (rows.length) {
+                    const user = rows[0];
+                    const userForSession = {
+                        id: user.id,
+                        username: user.username,
+                        name: user.name,
+                        department: user.department,
+                        is_admin: !!user.is_admin,
+                        is_active: !!user.is_active,
+                        has_password: !!user.password
+                    };
+                    done(null, userForSession);
+                } else {
+                    done(null, null);
+                }
             } else if (source === 'ldap') {
                 done(null, { dn: identifier, username: 'LDAP User' }); // Simplified for now
             } else {

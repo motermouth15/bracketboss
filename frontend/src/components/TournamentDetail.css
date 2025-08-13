@@ -1,7 +1,7 @@
 .tournament-detail-header {
     margin-bottom: 2rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid #444;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tournament-detail-header h1 {
@@ -10,14 +10,14 @@
 
 .tournament-detail-header h2 {
     margin-bottom: 1rem;
-    color: #aaa;
+    color: var(--border-color);
     font-style: italic;
 }
 
 .tournament-meta-details {
     display: flex;
     gap: 2rem;
-    color: #ccc;
+    color: var(--text-color);
 }
 
 .tournament-detail-container {
@@ -32,8 +32,8 @@
 }
 
 .remove-participant-btn {
-    background-color: #dc3545;
-    color: white;
+    background-color: var(--danger-color);
+    color: var(--danger-text-color, #fff);
     border: none;
     border-radius: 50%;
     width: 24px;
@@ -43,19 +43,19 @@
     line-height: 24px;
     text-align: center;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: filter 0.2s;
     padding: 0;
 }
 
 .remove-participant-btn:hover {
-    background-color: #c82333;
+    filter: brightness(0.9);
 }
 
 .admin-actions {
     margin-bottom: 1.5rem;
     padding: 1rem;
-    background-color: #2c2f33;
-    border: 1px solid #444;
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     text-align: center;
     display: flex;
@@ -64,35 +64,35 @@
 }
 
 .admin-actions button {
-    background-color: #28a745;
-    color: white;
+    background-color: var(--success-color);
+    color: var(--success-text-color, #fff);
     padding: 0.75rem 1.5rem;
     border: none;
     border-radius: 4px;
     cursor: pointer;
     font-size: 1rem;
     font-weight: bold;
-    transition: background-color 0.2s;
+    transition: filter 0.2s;
 }
 
 .admin-actions button:hover {
-    background-color: #218838;
+    filter: brightness(0.9);
 }
 
 .admin-actions .button-danger {
-    background-color: #dc3545;
+    background-color: var(--danger-color);
 }
 
 .admin-actions .button-danger:hover {
-    background-color: #c82333;
+    filter: brightness(0.9);
 }
 
 .admin-actions .button-secondary {
-    background-color: #6c757d;
+    background-color: var(--disabled-color);
 }
 
 .admin-actions .button-secondary:hover {
-    background-color: #5a6268;
+    filter: brightness(0.9);
 }
 
 .user-actions {
@@ -107,36 +107,36 @@
     cursor: pointer;
     font-size: 1rem;
     font-weight: bold;
-    transition: background-color 0.2s;
+    transition: filter 0.2s;
 }
 
 .user-actions .button-primary {
-    background-color: #6f42c1; /* Purple */
-    color: white;
+    background-color: var(--primary-color);
+    color: var(--primary-text-color, #fff);
 }
 .user-actions .button-primary:hover {
-    background-color: #5a379b;
+    filter: brightness(0.9);
 }
 
 .user-actions .button-danger {
-    background-color: #dc3545;
-    color: white;
+    background-color: var(--danger-color);
+    color: var(--danger-text-color, #fff);
 }
 .user-actions .button-danger:hover {
-    background-color: #c82333;
+    filter: brightness(0.9);
 }
 
 .admin-actions .button-primary {
-    background-color: #007bff;
+    background-color: var(--primary-color);
 }
 
 .admin-actions .button-primary:hover {
-    background-color: #0056b3;
+    filter: brightness(0.9);
 }
 
 .admin-settings-panel {
-    background-color: #2c2f33;
-    border: 1px solid #444;
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 1.5rem;
     margin-bottom: 2rem;
@@ -144,7 +144,7 @@
 
 .admin-settings-panel h3, .admin-settings-panel h4 {
     margin-top: 0;
-    border-bottom: 1px solid #555;
+    border-bottom: 1px solid var(--border-color);
     padding-bottom: 0.5rem;
     margin-bottom: 1rem;
 }
@@ -157,15 +157,15 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #3a3d40;
+    background-color: var(--background-color);
     padding: 0.5rem 1rem;
     border-radius: 4px;
     margin-bottom: 0.5rem;
 }
 
 .remove-btn {
-    background-color: #dc3545;
-    color: white;
+    background-color: var(--danger-color);
+    color: var(--danger-text-color, #fff);
     border: none;
     border-radius: 50%;
     width: 22px;
@@ -179,7 +179,7 @@
 .add-blackout-form {
     margin-top: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid #555;
+    border-top: 1px solid var(--border-color);
 }
 
 .date-picker-group {
@@ -192,9 +192,9 @@
 .save-settings-btn {
     margin-top: 1rem;
     width: 100%;
-    background-color: #28a745;
+    background-color: var(--success-color);
 }
 
 .save-settings-btn:hover {
-    background-color: #218838;
+    filter: brightness(0.9);
 }

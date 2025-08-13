@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install any needed packages
-RUN npm install
+RUN npm install --omit=dev
 
 # Install curl, which is required for the healthcheck to work
 RUN apk add --no-cache curl
@@ -16,8 +16,8 @@ RUN apk add --no-cache curl
 # Bundle app source
 COPY . .
 
-# Make port 5000 available to the world outside this container
-EXPOSE 5000
+# The port the app will run on inside the container
+EXPOSE 5000 
 
-# Use the "dev" script from package.json to run the app with nodemon
-CMD [ "npm", "run", "dev" ]
+# Use the "start" script from package.json to run the app in production
+CMD [ "npm", "start" ]

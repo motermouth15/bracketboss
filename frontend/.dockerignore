@@ -1,0 +1,6 @@
+# Ignore dependencies
+node_modules
+
+# Ignore build output
+build
+npm-debug.log
