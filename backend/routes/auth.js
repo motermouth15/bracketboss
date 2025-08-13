@@ -9,27 +9,13 @@ router.post('/login', (req, res, next) => {
         if (!user) {
             return res.status(401).json({ success: false, message: info.message || 'Login failed' });
         }
-        if (user) {
-            return req.logIn(user, (err) => {
-                if (err) { return next(err); }
-                const { password, ...userToSend } = user;
-                return res.json({ success: true, message: 'Admin login successful', user: userToSend });
-            });
-        }
-
-        const useLdap = process.env.LDAP_URL;
-        if (useLdap) {
-            passport.authenticate('ldapauth', (err, ldapUser, info) => {
-                if (err) { return next(err); }
-                if (!ldapUser) { return res.status(401).json({ success: false, message: info.message || 'LDAP login failed' }); }
-                req.logIn(ldapUser, (err) => {
-                    if (err) { return next(err); }
-                    return res.json({ success: true, message: 'LDAP login successful', user: req.user });
-                });
-            })(req, res, next);
-        } else {
-            return res.status(401).json({ success: false, message: info.message || 'Login failed' });
-        }
+        // If authentication is successful, log the user in.
+        req.logIn(user, (err) => {
+            if (err) { return next(err); }
+            const { password, ...userToSend } = user; // eslint-disable-line no-unused-vars
+            userToSend.has_password = !!user.password;
+            return res.json({ success: true, message: 'Login successful', user: userToSend });
+        });
     })(req, res, next);
 });
 
@@ -50,7 +36,8 @@ router.post('/login/user-select', async (req, res, next) => {
         } else {
             req.logIn(user, (err) => {
                 if (err) { return next(err); }
-                const { password, ...userToSend } = user;
+                const { password, ...userToSend } = user; // eslint-disable-line no-unused-vars
+                userToSend.has_password = !!user.password;
                 return res.json({ success: true, passwordRequired: false, user: userToSend });
             });
         }
@@ -78,4 +65,3 @@ router.get('/status', (req, res) => {
 });
 
 module.exports = router;
-

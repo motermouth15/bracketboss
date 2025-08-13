@@ -1,0 +1,49 @@
+/* General modal styles are shared, but we'll scope form styles */
+.rename-user-form .form-group {
+    margin-bottom: 1.5rem;
+}
+
+.rename-user-form label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-color);
+    font-weight: bold;
+}
+
+.modal-content .rename-user-form input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 1rem;
+    background-color: var(--surface-color);
+    color: var(--text-color);
+    box-sizing: border-box;
+}
+
+.rename-user-form .form-actions {
+    margin-top: 2rem;
+    text-align: right;
+}
+
+.rename-user-form .button-primary {
+    background-color: var(--primary-color);
+    color: var(--primary-text-color, #fff);
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: bold;
+    transition: filter 0.2s;
+}
+
+.rename-user-form .button-primary:hover:not(:disabled) {
+    filter: brightness(0.9);
+}
+
+.rename-user-form .button-primary:disabled {
+    background-color: var(--disabled-color);
+    cursor: not-allowed;
+}
+

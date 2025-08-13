@@ -1,0 +1,26 @@
+.theme-selector-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px;
+}
+
+.theme-selector-container label {
+  font-size: 0.9rem;
+  color: var(--text-color);
+}
+
+.theme-select {
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.theme-select:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+

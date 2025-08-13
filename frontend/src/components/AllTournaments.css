@@ -5,14 +5,14 @@
 }
 
 .all-tournaments-container h1 {
-    color: #eee;
-    border-bottom: 2px solid #444;
+    color: var(--text-color);
+    border-bottom: 2px solid var(--border-color);
     padding-bottom: 0.5rem;
     margin-bottom: 1.5rem;
 }
 
 .filters-container {
-    background-color: #2c2f33;
+    background-color: var(--surface-color);
     padding: 1.5rem;
     border-radius: 8px;
     margin-bottom: 2rem;
@@ -36,32 +36,35 @@
 }
 
 .filters-container input[type="date"] {
-    background-color: #23272a;
-    color: #eee;
-    border: 1px solid #555;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
     padding: 0.5rem;
     border-radius: 4px;
 }
 
 .filters-container button {
-    background-color: #007bff;
-    color: white;
+    background-color: var(--primary-color);
+    color: var(--primary-text-color, #fff);
     border: none;
     padding: 0.6rem 1rem;
     border-radius: 4px;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: filter 0.2s, background-color 0.2s, color 0.2s;
 }
 
 .filters-container button:hover {
-    background-color: #0056b3;
+    filter: brightness(0.9);
 }
 
 .quick-filters button {
-    background-color: #3a3d42;
+    background-color: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
 }
 .quick-filters button:hover {
-    background-color: #4f545c;
+    background-color: var(--border-color);
+    color: var(--surface-color); /* Use surface color for text on hover for contrast */
 }
 
 .table-container {
@@ -71,21 +74,21 @@
 .tournaments-table {
     width: 100%;
     border-collapse: collapse;
-    background-color: #2c2f33;
+    background-color: var(--surface-color);
 }
 
 .tournaments-table th, .tournaments-table td {
     padding: 1rem;
     text-align: left;
-    border-bottom: 1px solid #444;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tournaments-table th {
-    background-color: #3a3d42;
+    background-color: var(--background-color);
 }
 
 .tournaments-table a {
-    color: #72bcd4;
+    color: var(--primary-color);
     text-decoration: none;
 }
 
@@ -102,6 +105,7 @@
 }
 
 .pagination-controls button:disabled {
-    background-color: #555;
+    background-color: var(--disabled-color);
+    color: var(--primary-text-color, #fff);
     cursor: not-allowed;
 }

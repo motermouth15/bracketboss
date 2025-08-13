@@ -41,6 +41,35 @@ router.get('/me/enrollments', ensureAuthenticated, async (req, res) => {
     }
 });
 
+router.put('/me/password', ensureAuthenticated, async (req, res) => {
+    const { old_password, new_password } = req.body;
+    const userId = req.user.id;
+    const db = getDb();
+
+    if (!new_password || new_password.length < 8) {
+        return res.status(400).json({ message: 'New password must be at least 8 characters long.' });
+    }
+
+    try {
+        const [userRows] = await db.execute('SELECT password FROM users WHERE id = ?', [userId]);
+        const user = userRows[0];
+        const hasPassword = !!user.password;
+
+        if (hasPassword) {
+            if (!old_password) return res.status(400).json({ message: 'Old password is required.' });
+            const match = await bcrypt.compare(old_password, user.password);
+            if (!match) return res.status(401).json({ message: 'Incorrect old password.' });
+        }
+
+        const hashedPassword = await bcrypt.hash(new_password, 10);
+        await db.execute('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, userId]);
+        res.json({ success: true, message: 'Password updated successfully.' });
+    } catch (error) {
+        console.error(`Failed to update password for user ${userId}:`, error);
+        res.status(500).json({ message: 'Error updating password.' });
+    }
+});
+
 router.get('/users', ensureAdmin, async (req, res) => {
     const db = getDb();
     try {
@@ -96,6 +125,28 @@ router.put('/users/:id/promote', ensureAdmin, async (req, res) => {
     } catch (error) {
         console.error(`Failed to promote user ${id}:`, error);
         res.status(500).json({ message: 'Error promoting user.' });
+    }
+});
+
+router.put('/users/:id', ensureAdmin, async (req, res) => {
+    const { id } = req.params;
+    const { name } = req.body;
+
+    if (!name || typeof name !== 'string' || name.trim().length === 0) {
+        return res.status(400).json({ message: 'A valid name is required.' });
+    }
+
+    const db = getDb();
+    try {
+        await db.execute('UPDATE users SET name = ? WHERE id = ?', [name.trim(), id]);
+        const [rows] = await db.execute('SELECT id, username, name, department, is_admin, is_active FROM users WHERE id = ?', [id]);
+        if (rows.length === 0) {
+            return res.status(404).json({ message: 'User not found after update.' });
+        }
+        res.json(rows[0]);
+    } catch (error) {
+        console.error(`Failed to update name for user ${id}:`, error);
+        res.status(500).json({ message: 'Error renaming user.' });
     }
 });
 

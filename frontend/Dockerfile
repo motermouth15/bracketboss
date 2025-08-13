@@ -8,7 +8,10 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm install
+# Use npm ci for faster, more reliable builds in CI/CD environments.
+# It installs dependencies directly from the lock file and ensures a
+# clean, consistent state.
+RUN npm ci
 
 # Copy the rest of the application's source code
 COPY . .

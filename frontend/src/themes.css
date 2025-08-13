@@ -1,0 +1,80 @@
+/* 1. Base Color Palette */
+:root {
+  /* Blues */
+  --blue-500: #0d6efd;
+  --blue-300: #4dabf7;
+
+  /* Grays */
+  --white: #ffffff;
+  --gray-100: #f8f9fa;
+  --gray-200: #f1f3f5;
+  --gray-300: #dee2e6;
+  --gray-400: #ced4da;
+  --gray-500: #868e96;
+  --gray-600: #6c757d;
+  --gray-700: #495057;
+  --gray-800: #343a40;
+  --gray-900: #212529;
+
+  /* Reds */
+  --red-600: #e03131;
+  --red-500: #dc3545;
+  --red-400: #f06565;
+
+  /* Greens */
+  --green-600: #2f9e44;
+
+  /* Alphas */
+  --black-alpha-700: rgba(0, 0, 0, 0.7);
+  --black-alpha-500: rgba(0, 0, 0, 0.5);
+
+  /* Purples */
+  --purple-500: #6f42c1;
+  --purple-400: #9575cd;
+}
+
+/* 2. Default (Light) Theme */
+[data-theme='default'] {
+  --primary-color: var(--blue-500);
+  --secondary-color: var(--gray-600);
+  --background-color: var(--white);
+  --surface-color: var(--gray-100);
+  --text-color: var(--gray-900);
+  --text-on-primary-color: var(--white);
+  --error-color: var(--red-500);
+  --border-color: var(--gray-300);
+  --modal-overlay-color: var(--black-alpha-500);
+}
+
+/* 3. Dark Theme */
+[data-theme='dark'] {
+  --primary-color: var(--purple-400);
+  --secondary-color: var(--gray-500);
+  --background-color: var(--gray-900);
+  --surface-color: var(--gray-800);
+  --text-color: var(--gray-100);
+  --text-on-primary-color: var(--gray-900);
+  --error-color: var(--red-400);
+  --border-color: var(--gray-700);
+  --modal-overlay-color: var(--black-alpha-700);
+}
+
+/* 4. Forest Theme */
+[data-theme='forest'] {
+  --primary-color: var(--green-600);
+  --secondary-color: var(--gray-500);
+  --background-color: var(--gray-200);
+  --surface-color: var(--white);
+  --text-color: var(--gray-900);
+  --text-on-primary-color: var(--white);
+  --error-color: var(--red-600);
+  --border-color: var(--gray-400);
+  --modal-overlay-color: var(--black-alpha-500);
+}
+
+/* 5. Global Styles */
+body {
+  background-color: var(--background-color);
+  color: var(--text-color);
+  transition: background-color 0.3s, color 0.3s;
+}

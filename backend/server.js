@@ -24,17 +24,19 @@ const PORT = process.env.PORT || 5000;
 
 // --- Middleware ---
 // Dynamically set the CORS origin based on the proxy port from the environment.
-// The browser's origin will be the proxy's address (e.g., http://localhost),
-// and the port is omitted for standard HTTP (80) and HTTPS (443) ports.
-const proxyPort = process.env.PROXY_PORT || 80;
-const allowedOrigin = (proxyPort == 80 || proxyPort == 443) ? 'http://localhost' : `http://localhost:${proxyPort}`;
+// For production, this should be the URL of your frontend application.
+const allowedOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000';
 
 app.use(cors({
-    origin: allowedOrigin,
+    origin: allowedOrigin, // Use the configured origin
     credentials: true
 }));
 app.use(express.json()); // For parsing application/json
 app.use(express.urlencoded({ extended: true })); // For parsing application/x-www-form-urlencoded
+
+// --- Trust Proxy ---
+// Trust the first hop from the proxy (e.g., Nginx, Traefik)
+app.set('trust proxy', 1);
 
 // --- Server Initialization ---
 const startServer = async () => {
@@ -64,7 +66,9 @@ const startServer = async () => {
         store: sessionStore,
         resave: false,
         saveUninitialized: false,
-        cookie: { secure: false } // Set to true if you're using HTTPS
+        // In a proxied environment, this should be true for production
+        // 'trust proxy' must be set for this to work correctly over HTTP from the proxy
+        cookie: { secure: process.env.NODE_ENV === 'production' }
     }));
 
     // Passport Middleware

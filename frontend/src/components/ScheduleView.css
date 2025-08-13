@@ -11,16 +11,16 @@
 .schedule-item {
     display: flex;
     align-items: center;
-    background-color: #2c2f33;
+    background-color: var(--surface-color);
     border-radius: 8px;
     padding: 1rem 1.5rem;
-    border: 1px solid #444;
+    border: 1px solid var(--border-color);
 }
 
 .schedule-time {
     font-size: 1.5rem;
     font-weight: bold;
-    color: #fff;
+    color: var(--text-color);
     margin-right: 2rem;
     min-width: 120px;
 }
@@ -32,30 +32,30 @@
 
 .match-players {
     font-size: 1.1rem;
-    color: #eee;
+    color: var(--text-color);
 }
 
 .match-round {
     font-size: 0.9rem;
-    color: #aaa;
+    color: var(--border-color);
 }
 
 .blackout-item {
-    background-color: #4e3437; /* A dark red to indicate a block */
-    border-color: #8c3c44;
+    background-color: var(--danger-color);
+    border-color: var(--danger-color);
 }
 
 .blackout-item .match-players {
     font-style: italic;
-    color: #ffc1c1;
+    color: var(--danger-text-color, #fff);
 }
 
 .schedule-date-header {
     margin-top: 2rem;
     margin-bottom: 1rem;
     padding-bottom: 0.5rem;
-    border-bottom: 2px solid #007bff;
-    color: #eee;
+    border-bottom: 2px solid var(--primary-color);
+    color: var(--text-color);
     font-size: 1.4rem;
 }
 

@@ -1,15 +1,4 @@
-:root {
-  --background-color: #121212;
-  --surface-color: #1e1e1e;
-  --primary-text-color: rgba(255, 255, 255, 0.87);
-  --secondary-text-color: rgba(255, 255, 255, 0.6);
-  --accent-color: #bb86fc;
-  --accent-color-hover: #a062e8;
-  --accent-text-color: #000000;
-  --input-bg-color: #2c2c2c;
-  --border-color: #444;
-  --error-color: #cf6679;
-}
+
 
 body {
   margin: 0;
