@@ -14,7 +14,6 @@ const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const tournamentRoutes = require('./routes/tournaments');
 const leaderboardRoutes = require('./routes/leaderboard');
-const departmentRoutes = require('./routes/departments');
 
 // --- Load Environment Variables ---
 require('dotenv').config();
@@ -79,18 +78,10 @@ const startServer = async () => {
     configurePassport();
 
     // --- Use Routes ---
-    // Mount specific routes BEFORE more generic ones to ensure they are matched correctly.
-    app.use('/api/departments', departmentRoutes);
-
     app.use('/api', authRoutes);
     app.use('/api', userRoutes);
     app.use('/api', tournamentRoutes);
     app.use('/api', leaderboardRoutes);
-
-    // Add a status/healthcheck endpoint for Docker
-    app.get('/api/status', (req, res) => {
-        res.status(200).json({ status: 'ok' });
-    });
 
     app.listen(PORT, () => {
         console.log(`Backend server is running on http://localhost:${PORT}`);

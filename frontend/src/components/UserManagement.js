@@ -2,11 +2,60 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { FaTrash, FaUserShield, FaUser, FaArchive, FaUndo, FaPencilAlt } from 'react-icons/fa';
 import './UserManagement.css';
-import RenameUserModal from './RenameUserModal'; // For renaming users
-import SetPasswordModal from './SetPasswordModal';
-import RenameDepartmentModal from './RenameDepartmentModal';
+import RenameUserModal from './RenameUserModal';
 
 const API_URL = '/api';
+
+// A modal for setting a password when promoting a user to admin
+const SetPasswordModal = ({ user, onClose, onPasswordSet }) => {
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!password) {
+            setError('Password cannot be empty.');
+            return;
+        }
+        setIsLoading(true);
+        setError('');
+        try {
+            // Assumes an endpoint to promote a user and set their password
+            await axios.put(`${API_URL}/users/${user.id}/promote`, { password });
+            onPasswordSet(user.id);
+        } catch (err) {
+            setError(err.response?.data?.message || 'Failed to set password.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+                <button className="close-button" onClick={onClose}>&times;</button>
+                <h2>Set Password for {user.name}</h2>
+                <p>To make this user an admin, you must set a password.</p>
+                {error && <p className="message">{error}</p>}
+                <form onSubmit={handleSubmit} className="password-form">
+                    <input
+                        type="password"
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        placeholder="Enter new password"
+                        autoFocus
+                        required
+                    />
+                    <button type="submit" disabled={isLoading}>
+                        {isLoading ? 'Saving...' : 'Set Password & Make Admin'}
+                    </button>
+                </form>
+            </div>
+        </div>
+    );
+};
+
 
 const UserManagement = () => {
     const [users, setUsers] = useState([]);
@@ -17,10 +66,8 @@ const UserManagement = () => {
     const [message, setMessage] = useState('');
     const [newUsernames, setNewUsernames] = useState('');
     const [newUserDepartment, setNewUserDepartment] = useState('');
-    const [newDepartmentName, setNewDepartmentName] = useState(''); // For creating a new department
     const [userToPromote, setUserToPromote] = useState(null);
     const [userToRename, setUserToRename] = useState(null);
-    const [departmentToRename, setDepartmentToRename] = useState(null);
 
     const fetchUsersAndDepartments = useCallback(async () => {
         setLoading(true);
@@ -31,8 +78,6 @@ const UserManagement = () => {
                 axios.get(`${API_URL}/departments`)
             ]);
             setUsers(usersRes.data);
-            // Log the raw department data to help debug its structure
-            console.log('Departments data from API:', deptsRes.data);
             setDepartments(deptsRes.data);
             // Set default department only if it's not already set.
             // Using the functional form of setState avoids needing a dependency on newUserDepartment.
@@ -81,23 +126,6 @@ const UserManagement = () => {
         }
     };
 
-    const handleCreateDepartment = async (e) => {
-        e.preventDefault();
-        if (!newDepartmentName.trim()) {
-            showTemporaryMessage('Please enter a department name.');
-            return;
-        }
-        try {
-            // Assuming a POST endpoint to create a department
-            await axios.post(`${API_URL}/departments`, { name: newDepartmentName.trim() });
-            showTemporaryMessage('Department created successfully!');
-            setNewDepartmentName('');
-            fetchUsersAndDepartments(); // Refresh the list
-        } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to create department.');
-        }
-    };
-
     const handleDeleteUser = async (userId) => {
         if (window.confirm('Are you sure you want to permanently delete this user? This cannot be undone.')) {
             try {
@@ -108,16 +136,6 @@ const UserManagement = () => {
             }
         }
     };
-
-    const handleDeleteDepartment = async (departmentName) => {
-        // This function is currently not fully functional because the API at GET /api/departments
-        // returns an array of strings, not objects with IDs. Deleting by name is not a standard
-        // REST practice and can be ambiguous. The backend should be updated to provide IDs.
-        // For now, we disable the action and inform the user and developer.
-        const message = `Deleting departments is not fully supported. The API must provide department IDs to ensure the correct department is deleted.`;
-        showTemporaryMessage(message);
-        console.error(`handleDeleteDepartment was called for '${departmentName}', but no ID is available from the API.`);
-    }
 
     const handleToggleArchive = async (userId, is_active) => {
         const action = is_active ? 'archive' : 'unarchive';
@@ -161,13 +179,6 @@ const UserManagement = () => {
         showTemporaryMessage('User renamed successfully!');
     };
 
-    const handleDepartmentRenamed = () => {
-        setDepartmentToRename(null);
-        showTemporaryMessage('Department renamed successfully!');
-        // Refetch all data to ensure consistency
-        fetchUsersAndDepartments();
-    };
-
     if (loading) return <div className="message">Loading user data...</div>;
     if (error) return <div className="message">{error}</div>;
 
@@ -188,13 +199,6 @@ const UserManagement = () => {
                     onUserRenamed={handleUserRenamed}
                 />
             )}
-            {departmentToRename && ( // Rename Department Modal
-                <RenameDepartmentModal
-                    departmentName={departmentToRename}
-                    onClose={() => setDepartmentToRename(null)}
-                    onDepartmentRenamed={handleDepartmentRenamed}
-                />
-            )}
 
             <section className="create-user-section">
                 <h2>Enroll New Users</h2>
@@ -212,55 +216,19 @@ const UserManagement = () => {
                     </div>
                     <div className="form-group">
                         <label htmlFor="department">Department</label>
-                        <input
-                            list="department-list"
+                        <select
                             id="department"
                             value={newUserDepartment}
                             onChange={e => setNewUserDepartment(e.target.value)}
-                            placeholder="Select or type a new department"
                             required
-                        />
-                        <datalist id="department-list">
+                        >
                             {departments.map(dept => (
-                                <option key={dept} value={dept} />
+                                <option key={dept} value={dept}>{dept}</option>
                             ))}
-                        </datalist>
+                        </select>
                     </div>
                     <button type="submit">Create Users</button>
                 </form>
-            </section>
-
-            <section className="department-management-section">
-                <h2>Manage Departments</h2>
-                <form onSubmit={handleCreateDepartment} className="add-department-form">
-                    <input
-                        type="text"
-                        value={newDepartmentName}
-                        onChange={(e) => setNewDepartmentName(e.target.value)}
-                        placeholder="Create a new department"
-                        required
-                    />
-                    <button type="submit">Add Department</button>
-                </form>
-                <ul className="department-list">
-                    {departments.map(dept => (
-                        <li key={dept} className="department-item">
-                            <span>{dept}</span>
-                            <div className="department-actions">
-                                <button
-                                    title={`Rename ${dept}`}
-                                    className="icon-button"
-                                    onClick={() => setDepartmentToRename(dept)}
-                                >
-                                    <FaPencilAlt />
-                                </button>
-                                <button title={`Delete ${dept}`} className="icon-button danger" onClick={() => handleDeleteDepartment(dept)}>
-                                    <FaTrash />
-                                </button>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
             </section>
 
             <section className="user-list-section">

@@ -128,35 +128,6 @@ router.put('/users/:id/promote', ensureAdmin, async (req, res) => {
     }
 });
 
-/**
- * @route   PUT /users/:id/set-password
- * @desc    Set a user's password and promote them to admin
- * @access  Private (Admin)
- */
-router.put('/users/:id/set-password', ensureAdmin, async (req, res) => {
-    const { id } = req.params;
-    const { password } = req.body;
-
-    if (!password || password.length < 8) {
-        return res.status(400).json({ message: 'Password must be at least 8 characters long.' });
-    }
-
-    const db = getDb();
-    try {
-        const saltRounds = 10;
-        const hashedPassword = await bcrypt.hash(password, saltRounds);
-        const [result] = await db.execute(
-            'UPDATE users SET password = ?, is_admin = TRUE WHERE id = ?',
-            [hashedPassword, id]
-        );
-        if (result.affectedRows === 0) return res.status(404).json({ message: 'User not found.' });
-        res.status(200).json({ message: 'User promoted to admin and password set successfully.' });
-    } catch (error) {
-        console.error(`Error setting password for user ${id}:`, error);
-        res.status(500).json({ message: 'Server error while setting password.' });
-    }
-});
-
 router.put('/users/:id', ensureAdmin, async (req, res) => {
     const { id } = req.params;
     const { name } = req.body;
@@ -213,43 +184,6 @@ router.delete('/users/:id', ensureAdmin, async (req, res) => {
     } catch (error) {
         console.error(`Failed to delete user ${id}:`, error);
         res.status(500).json({ message: 'Error deleting user.' });
-    }
-});
-
-router.put('/departments/rename', ensureAdmin, async (req, res) => {
-    const { oldName, newName } = req.body;
-
-    if (!oldName || !newName || typeof oldName !== 'string' || typeof newName !== 'string' || oldName.trim().length === 0 || newName.trim().length === 0) {
-        return res.status(400).json({ message: 'Both old and new department names are required.' });
-    }
-
-    const trimmedOldName = oldName.trim();
-    const trimmedNewName = newName.trim();
-
-    if (trimmedOldName.toLowerCase() === trimmedNewName.toLowerCase()) {
-        // No change needed, but not an error.
-        return res.json({ success: true, message: 'Department name is the same.' });
-    }
-
-    const db = getDb();
-    try {
-        // Check if the new department name already exists for another department
-        const [existing] = await db.execute('SELECT 1 FROM users WHERE department = ? AND department != ? LIMIT 1', [trimmedNewName, trimmedOldName]);
-        if (existing.length > 0) {
-            return res.status(409).json({ message: `A department named '${trimmedNewName}' already exists.` });
-        }
-
-        // Update all users in the old department to the new department name
-        const [updateResult] = await db.execute('UPDATE users SET department = ? WHERE department = ?', [trimmedNewName, trimmedOldName]);
-
-        if (updateResult.affectedRows === 0) {
-            return res.status(404).json({ message: `Department '${trimmedOldName}' not found.` });
-        }
-
-        res.json({ success: true, message: `Department '${trimmedOldName}' renamed to '${trimmedNewName}'.` });
-    } catch (error) {
-        console.error(`Failed to rename department from '${trimmedOldName}' to '${trimmedNewName}':`, error);
-        res.status(500).json({ message: 'Error renaming department.' });
     }
 });
 
