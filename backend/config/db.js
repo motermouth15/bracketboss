@@ -68,6 +68,22 @@ const setupDatabase = async () => {
             }
         }
 
+    // 1.5. Create and seed departments table (Moved to after user seeding)
+    await db.execute(`
+        CREATE TABLE IF NOT EXISTS departments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(255) NOT NULL UNIQUE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+    console.log('Departments table checked/created.');
+
+    // Seed the departments table with any distinct departments from the users table
+    await db.execute(`
+        INSERT IGNORE INTO departments (name)
+        SELECT DISTINCT department FROM users WHERE department IS NOT NULL AND department != ''
+    `);
+
     // 3. Create tournaments table
     await db.execute(`
         CREATE TABLE IF NOT EXISTS tournaments (
