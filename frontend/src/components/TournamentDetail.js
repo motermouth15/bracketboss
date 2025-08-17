@@ -164,8 +164,8 @@ const TournamentDetail = ({ user }) => {
         try {
             // The API will return the updated tournament object
             const { data: updatedTournament } = await axios.delete(`${API_URL}/tournaments/${id}/bracket`);
+            setTournament(updatedTournament); // Use the response to update state directly
             showTemporaryMessage('Bracket has been reset successfully.');
-            fetchTournament(); // Refetch to get the full updated state
         } catch (err) {
             showTemporaryMessage(err.response?.data?.message || 'Failed to reset bracket.');
         }

@@ -176,3 +176,13 @@
     font-size: 0.9rem;
     color: var(--border-color);
 }
+
+.top-player-row {
+  background-color: var(--primary-color-light, #3a4a3a); /* A light, semi-transparent version of your primary color */
+  font-weight: bold;
+}
+
+.top-player-row td:first-child::before {
+  content: '🏆 ';
+  color: gold;
+}

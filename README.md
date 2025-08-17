@@ -37,6 +37,7 @@ This is a full-stack web application for creating and managing office gaming tou
 │   │   ├── auth.js
 │   │   ├── leaderboard.js
 │   │   ├── tournaments.js
+│   │   ├── departments.js
 │   │   └── users.js
 │   ├── Dockerfile
 │   ├── package.json
@@ -77,6 +78,7 @@ The following variables need to be set in your `.env` file:
 - `DB_USER`: The username for the backend service to connect to the database.
 - `DB_PASSWORD`: The password for the `DB_USER`.
 - `DB_ROOT_PASSWORD`: The root password for the MySQL database instance.
+- `DB_DATA_PATH`: (Optional) A local path (e.g., `./mysql-data`) to store database files. If set, data will persist even after running `docker-compose down -v`. If unset, a Docker-managed volume is used.
 
 ### Application
 - `PROXY_PORT`: The port on your host machine that the application will be accessible from (defaults to `80`).

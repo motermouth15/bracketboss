@@ -3,7 +3,7 @@ import { Routes, Route } from 'react-router-dom';
 import axios from 'axios';
 import Header from './components/Header';
 import Dashboard from './components/Dashboard';
-import LoginModal from './components/LoginModal';
+import LoginModal from './components/login/LoginModal'; // Corrected import path
 import TournamentDetail from './components/TournamentDetail';
 import UserManagement from './components/UserManagement';
 import AllTournaments from './components/AllTournaments';
@@ -97,7 +97,7 @@ function App() {
         </Routes>
       </main>
       {isLoginModalOpen && (
-        <LoginModal onClose={() => setLoginModalOpen(false)} onLoginSuccess={onLoginSuccess} />
+        <LoginModal onLoginSuccess={onLoginSuccess} />
       )}
     </div>
   );

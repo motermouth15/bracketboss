@@ -91,11 +91,9 @@ router.put(
 router.get('/', async (req, res) => {
     try {
         const pool = getDb();
-        // Query the new departments table
-        const [rows] = await pool.query('SELECT name FROM departments ORDER BY name ASC');
-        // The frontend expects a simple array of strings, so we map the result.
-        const departmentNames = rows.map(row => row.name);
-        res.json(departmentNames);
+        // Return full department objects (id and name)
+        const [rows] = await pool.query('SELECT id, name FROM departments ORDER BY name ASC');
+        res.json(rows);
     } catch (error) {
         console.error('Error fetching departments:', error);
         res.status(500).json({ message: 'Server error while fetching departments.' });
@@ -136,6 +134,48 @@ router.post('/', async (req, res) => {
     } catch (error) {
         console.error('Error creating department:', error);
         res.status(500).json({ message: 'Server error while creating department.' });
+    }
+});
+
+/**
+ * @route   DELETE /api/departments/:id
+ * @desc    Delete a department by its ID
+ * @access  Private (Admin)
+ */
+router.delete('/:id', async (req, res) => {
+    const { id } = req.params;
+    let connection;
+
+    try {
+        const pool = getDb();
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        // First, find the department name before deleting it, to update users.
+        const [deptRows] = await connection.execute('SELECT name FROM departments WHERE id = ?', [id]);
+        if (deptRows.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ message: 'Department not found.' });
+        }
+        const departmentName = deptRows[0].name;
+
+        // Safely handle users in the deleted department by setting their department to NULL.
+        await connection.execute(
+            'UPDATE users SET department = NULL WHERE department = ?',
+            [departmentName]
+        );
+
+        // Now, delete the department itself.
+        await connection.execute('DELETE FROM departments WHERE id = ?', [id]);
+
+        await connection.commit();
+        res.status(200).json({ message: 'Department deleted successfully.' });
+    } catch (error) {
+        if (connection) await connection.rollback();
+        console.error('Error deleting department:', error);
+        res.status(500).json({ message: 'Server error while deleting department.' });
+    } finally {
+        if (connection) connection.release();
     }
 });
 
