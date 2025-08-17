@@ -15,6 +15,7 @@ const userRoutes = require('./routes/users');
 const tournamentRoutes = require('./routes/tournaments');
 const leaderboardRoutes = require('./routes/leaderboard');
 const departmentRoutes = require('./routes/departments');
+const matchRoutes = require('./routes/matches');
 
 // --- Load Environment Variables ---
 require('dotenv').config();
@@ -81,11 +82,12 @@ const startServer = async () => {
     // --- Use Routes ---
     // Mount specific routes BEFORE more generic ones to ensure they are matched correctly.
     app.use('/api/departments', departmentRoutes);
+    app.use('/api/matches', matchRoutes);
 
     app.use('/api', authRoutes);
     app.use('/api', userRoutes);
-    app.use('/api', tournamentRoutes);
-    app.use('/api', leaderboardRoutes);
+    app.use('/api/tournaments', tournamentRoutes);
+    app.use('/api/leaderboard', leaderboardRoutes);
 
     // Add a status/healthcheck endpoint for Docker
     app.get('/api/status', (req, res) => {

@@ -1,0 +1,64 @@
+.login-modal {
+    max-width: 400px;
+    text-align: center;
+}
+
+.login-step h3 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    color: var(--text-color);
+}
+
+.login-selection-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.login-selection-list li {
+    margin-bottom: 0.5rem;
+}
+
+.login-selection-list button {
+    width: 100%;
+    padding: 0.75rem;
+    font-size: 1rem;
+    background-color: var(--surface-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.login-selection-list button:hover {
+    background-color: var(--primary-color);
+    color: var(--primary-text-color, #fff);
+    border-color: var(--primary-color);
+}
+
+.back-button {
+    background: none;
+    border: none;
+    color: var(--text-secondary-color);
+    cursor: pointer;
+    font-size: 0.9rem;
+    position: absolute;
+    top: 1.5rem;
+    left: 1.5rem;
+}
+
+.login-form {
+    text-align: left;
+}
+
+.login-form .form-group {
+    margin-bottom: 1rem;
+}
+
+.login-form .button-primary {
+    width: 100%;
+}
+

@@ -75,11 +75,15 @@ const OverallLeaderboard = () => {
             <div className="stats-grid">
                 <div className="stat-card">
                     <h4>Most Prolific Winner</h4>
-                    <p>{overallStats.most_prolific_winner || 'N/A'}</p>
+                    <p>
+                        {overallStats.most_prolific_winner
+                            ? `${overallStats.most_prolific_winner.name} (${overallStats.most_prolific_winner.wins} Wins)`
+                            : 'N/A'}
+                    </p>
                     <span>All-Time</span>
                 </div>
                 <div className="stat-card">
-                    <h4>Total Tournaments</h4>
+                    <h4>Finished Tournaments</h4>
                     <p>{overallStats.total_tournaments}</p>
                     <span>All-Time</span>
                 </div>
@@ -90,7 +94,7 @@ const OverallLeaderboard = () => {
                 </div>
             </div>
 
-            <div className="filtered-section">
+            <div className={`filtered-section ${loading ? 'reloading' : ''}`}>
                 <h2>Filtered Stats ({filters.startDate} to {filters.endDate})</h2>
                 <div className="filtered-stats-layout">
                     <div className="player-stats-table">
@@ -102,15 +106,19 @@ const OverallLeaderboard = () => {
                                     <th>Player</th>
                                     <th>Wins</th>
                                     <th>Matches</th>
+                                    <th>Win Rate</th>
+                                    <th>Tournaments (Win %)</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {players.data.map((p, index) => (
-                                    <tr key={p.id}>
+                                    <tr key={p.id} className={index === 0 && currentPage === 1 ? 'top-player-row' : ''}>
                                         <td>{((currentPage - 1) * limit) + index + 1}</td>
                                         <td>{p.name}</td>
                                         <td>{p.matches_won}</td>
                                         <td>{p.matches_played}</td>
+                                        <td>{parseFloat(p.win_rate).toFixed(1)}%</td>
+                                        <td>{p.tournaments_won} / {p.tournaments_played} ({parseFloat(p.tournament_win_rate).toFixed(1)}%)</td>
                                     </tr>
                                 ))}
                             </tbody>

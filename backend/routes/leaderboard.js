@@ -2,100 +2,169 @@ const express = require('express');
 const router = express.Router();
 const { getDb } = require('../config/db');
 
-// Helper to format JS Date to MySQL DATETIME format
-const formatDateTimeForMySQL = (date) => {
-    if (!date) return null;
-    // Converts to 'YYYY-MM-DD HH:MM:SS'
-    return new Date(date).toISOString().slice(0, 19).replace('T', ' ');
-};
+/**
+ * @route   GET /leaderboard/overall
+ * @desc    Get overall and filtered leaderboard stats
+ * @access  Public
+ */
+router.get('/overall', async (req, res) => {
+    const {
+        page = 1,
+        limit = 10,
+        startDate,
+        endDate
+    } = req.query;
 
-router.get('/leaderboard/overall', async (req, res) => {
-    const db = getDb();
+    const offset = (page - 1) * limit;
+    const pool = getDb();
+
     try {
-        const {
-            startDate: startDateStr,
-            endDate: endDateStr,
-            page = 1,
-            limit = 10
-        } = req.query;
+        // --- Overall All-Time Stats ---
+
+        // Corrected query for Most Prolific Winner (Tournaments Won)
+        const mostProlificWinnerQuery = `
+            WITH FinalRounds AS (
+                SELECT 
+                    tournament_id, 
+                    MAX(round_number) as final_round
+                FROM matches
+                WHERE tournament_id IN (SELECT id FROM tournaments WHERE status = 'Finished')
+                GROUP BY tournament_id
+            ),
+            TournamentWinners AS (
+                SELECT 
+                    m.winner_id
+                FROM matches m
+                JOIN FinalRounds fr ON m.tournament_id = fr.tournament_id AND m.round_number = fr.final_round
+                WHERE m.winner_id IS NOT NULL
+            )
+            SELECT 
+                u.name,
+                COUNT(tw.winner_id) as wins
+            FROM TournamentWinners tw
+            JOIN users u ON tw.winner_id = u.id
+            GROUP BY u.id, u.name
+            ORDER BY wins DESC
+            LIMIT 1;
+        `;
+        const [winnerRows] = await pool.query(mostProlificWinnerQuery);
+        const most_prolific_winner = winnerRows.length > 0 ? winnerRows[0] : null;
+
+        // Total tournaments
+        // Corrected: Only count *Finished* tournaments for a more relevant stat.
+        const [totalTournamentsRows] = await pool.query("SELECT COUNT(*) as count FROM tournaments WHERE status = 'Finished'");
+        const total_tournaments = totalTournamentsRows[0].count;
+
+        // Total players
+        const [totalPlayersRows] = await pool.query('SELECT COUNT(*) as count FROM users WHERE is_active = TRUE');
+        const total_players = totalPlayersRows[0].count;
+
+        const overallStats = {
+            most_prolific_winner,
+            total_tournaments,
+            total_players
+        };
 
         // --- Filtered Stats ---
-        const endDate = endDateStr ? new Date(endDateStr) : new Date();
-        let startDate;
-        if (startDateStr) {
-            startDate = new Date(startDateStr);
-        } else {
-            startDate = new Date();
-            startDate.setMonth(startDate.getMonth() - 3); // Default to last 3 months
+        const whereClauses = [];
+        const params = [];
+        if (startDate) {
+            whereClauses.push('t.starts_at >= ?');
+            params.push(startDate);
         }
+        if (endDate) {
+            // Include the entire end day
+            whereClauses.push('t.starts_at <= ?');
+            params.push(endDate + ' 23:59:59');
+        }
+        const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
-        const pageNum = parseInt(page, 10);
-        const limitNum = parseInt(limit, 10);
-        const offset = (pageNum - 1) * limitNum;
-
-        const formattedStartDate = formatDateTimeForMySQL(startDate);
-        const formattedEndDate = formatDateTimeForMySQL(endDate);
-
-        // Player Stats (Paginated & Filtered)
+        // Filtered Player Stats (Top Players by matches won in the date range)
         const playerStatsQuery = `
-            SELECT u.id, u.name,
+            SELECT
+                u.id,
+                u.name,
+                -- Only count matches that had two actual players
                 SUM(CASE WHEN m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_played,
-                SUM(CASE WHEN m.winner_id = u.id AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_won
+                SUM(CASE WHEN m.winner_id = u.id AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_won,
+                COALESCE((SUM(CASE WHEN m.winner_id = u.id AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END), 0)) * 100, 0) AS win_rate,
+                -- Tournament Stats
+                COUNT(DISTINCT t.id) AS tournaments_played,
+                COUNT(DISTINCT CASE WHEN tw.winner_id IS NOT NULL THEN t.id END) AS tournaments_won,
+                COALESCE((COUNT(DISTINCT CASE WHEN tw.winner_id IS NOT NULL THEN t.id END) / NULLIF(COUNT(DISTINCT t.id), 0)) * 100, 0) AS tournament_win_rate
             FROM users u
-            JOIN matches m ON (u.id = m.player1_id OR u.id = m.player2_id)
-            JOIN tournaments t ON m.tournament_id = t.id
-            WHERE t.starts_at BETWEEN ? AND ? AND m.status = 'Complete'
+            JOIN tournament_participants tp ON u.id = tp.user_id
+            JOIN tournaments t ON tp.tournament_id = t.id
+            LEFT JOIN matches m ON (m.player1_id = u.id OR m.player2_id = u.id) AND m.tournament_id = t.id
+            LEFT JOIN (
+                SELECT m.winner_id, m.tournament_id
+                FROM matches m
+                JOIN (
+                    SELECT tournament_id, MAX(round_number) as final_round
+                    FROM matches
+                    WHERE status = 'Complete'
+                    GROUP BY tournament_id
+                ) fr ON m.tournament_id = fr.tournament_id AND m.round_number = fr.final_round
+                WHERE m.winner_id IS NOT NULL
+            ) tw ON u.id = tw.winner_id AND t.id = tw.tournament_id
+            ${whereSql}
             GROUP BY u.id, u.name
-            HAVING matches_played > 0
-            ORDER BY matches_won DESC, matches_played ASC, u.name ASC
-            LIMIT ${limitNum} OFFSET ${offset};
+            ORDER BY tournaments_won DESC, matches_won DESC
+            LIMIT ?
+            OFFSET ?;
         `;
-        const [players] = await db.execute(playerStatsQuery, [formattedStartDate, formattedEndDate]);
+        const [playerStatsRows] = await pool.query(playerStatsQuery, [...params, parseInt(limit), parseInt(offset)]);
 
-        const playerCountQuery = `SELECT COUNT(DISTINCT u.id) as totalCount FROM users u JOIN matches m ON (u.id = m.player1_id OR u.id = m.player2_id) JOIN tournaments t ON m.tournament_id = t.id WHERE t.starts_at BETWEEN ? AND ? AND m.status = 'Complete' AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL`;
-        const [playerCountRows] = await db.execute(playerCountQuery, [formattedStartDate, formattedEndDate]);
-        const totalPlayers = playerCountRows[0].totalCount;
+        const totalFilteredPlayersQuery = `
+            SELECT COUNT(DISTINCT u.id) as count
+            FROM users u
+            JOIN tournament_participants tp ON u.id = tp.user_id
+            JOIN tournaments t ON tp.tournament_id = t.id
+            ${whereSql};
+        `;
+        const [totalPlayersCountRows] = await pool.query(totalFilteredPlayersQuery, params);
+        const totalPlayersCount = totalPlayersCountRows[0].count;
+        const totalPages = Math.ceil(totalPlayersCount / limit);
 
-        // Game Stats (Filtered)
+        const players = {
+            data: playerStatsRows,
+            pagination: {
+                currentPage: parseInt(page),
+                totalPages: totalPages,
+                totalCount: totalPlayersCount
+            }
+        };
+
+        // Filtered Game Stats
         const gameStatsQuery = `
             SELECT
                 t.game,
-                COUNT(DISTINCT t.id) AS tournament_count,
-                (SELECT u.name FROM matches m JOIN users u ON m.winner_id = u.id WHERE m.tournament_id IN (SELECT id FROM tournaments WHERE game = t.game) GROUP BY m.winner_id ORDER BY COUNT(*) DESC LIMIT 1) as top_player
+                COUNT(t.id) AS tournament_count,
+                (
+                    SELECT u.name
+                    FROM matches m
+                    JOIN users u ON m.winner_id = u.id
+                    -- Ensure top player is determined by wins against actual opponents, not byes
+                    WHERE m.tournament_id IN (SELECT id FROM tournaments WHERE game = t.game) AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL
+                    GROUP BY m.winner_id
+                    ORDER BY COUNT(m.winner_id) DESC
+                    LIMIT 1
+                ) AS top_player
             FROM tournaments t
-            WHERE t.starts_at BETWEEN ? AND ?
+            ${whereSql}
             GROUP BY t.game
             ORDER BY tournament_count DESC;
         `;
-        const [games] = await db.execute(gameStatsQuery, [formattedStartDate, formattedEndDate]);
-
-        // --- Overall, All-Time Stats (Cached/Less Frequent) ---
-        const overallStatsQuery = `
-            SELECT
-                (SELECT COUNT(*) FROM tournaments) as total_tournaments,
-                (SELECT COUNT(*) FROM users WHERE is_active = TRUE) as total_players,
-                (SELECT u.name FROM matches m JOIN users u ON m.winner_id = u.id GROUP BY u.id ORDER BY COUNT(*) DESC LIMIT 1) as most_prolific_winner;
-        `;
-        const [overallStatsRows] = await db.execute(overallStatsQuery);
+        const [gameStatsRows] = await pool.query(gameStatsQuery, params);
 
         res.json({
-            filteredStats: {
-                players: {
-                    data: players,
-                    pagination: {
-                        currentPage: pageNum,
-                        totalPages: Math.ceil(totalPlayers / limitNum),
-                        totalCount: totalPlayers
-                    }
-                },
-                games: games
-            },
-            overallStats: overallStatsRows[0]
+            overallStats,
+            filteredStats: { players, games: gameStatsRows }
         });
 
     } catch (error) {
-        console.error('Failed to fetch overall leaderboard:', error);
-        res.status(500).json({ message: 'Error fetching overall leaderboard' });
+        console.error('Error fetching overall leaderboard:', error);
+        res.status(500).json({ message: 'Server error while fetching leaderboard.' });
     }
 });
 

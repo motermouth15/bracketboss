@@ -1,32 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
-const PasswordStep = ({ user, onSubmit, onBack }) => {
-  const [password, setPassword] = useState('');
+const PasswordStep = ({ username, onLogin, onBack, error }) => {
+    const [password, setPassword] = useState('');
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // Don't submit if password is empty, though the 'required' attribute helps
-    if (!password.trim()) return;
-    onSubmit(password);
-  };
+    useEffect(() => {
+        const input = document.getElementById('password-input');
+        if (input) input.focus();
+    }, []);
 
-  return (
-    <>
-      <h2>Enter Password for {user.name}</h2>
-      <form onSubmit={handleSubmit} className="login-password-form">
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          autoFocus
-          required
-        />
-        <button type="submit">Login</button>
-      </form>
-      <button className="back-button" onClick={onBack}>Back to User List</button>
-    </>
-  );
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        onLogin(username, password);
+    };
+
+    return (
+        <div className="login-step">
+            <button className="back-button" onClick={onBack}>&larr; Back to User Selection</button>
+            <h3>Enter Password for {username}</h3>
+            <form onSubmit={handleSubmit} className="login-form">
+                <div className="form-group">
+                    <label htmlFor="password-input">Password</label>
+                    <input
+                        id="password-input"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                    />
+                </div>
+                {error && <p className="message message-error">{error}</p>}
+                <button type="submit" className="button-primary">Login</button>
+            </form>
+        </div>
+    );
 };
 
 export default PasswordStep;
+

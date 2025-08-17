@@ -4,27 +4,24 @@ const router = express.Router();
 const { getDb } = require('../config/db');
 const { ensureAdmin, ensureAuthenticated } = require('../middleware/auth');
 
-router.get('/departments', async (req, res) => {
-    const db = getDb();
-    try {
-        const [rows] = await db.execute('SELECT DISTINCT department FROM users ORDER BY department');
-        const departments = rows.map(r => r.department);
-        res.json(departments);
-    } catch (error) {
-        console.error('Failed to fetch departments:', error);
-        res.status(500).json({ message: 'Error fetching departments' });
-    }
-});
-
+/**
+ * @route   GET /users/by-department/:department
+ * @desc    Get all active users for a specific department (for login screen)
+ * @access  Public
+ */
 router.get('/users/by-department/:department', async (req, res) => {
-    const db = getDb();
+    const { department } = req.params;
     try {
-        const { department } = req.params;
-        // Select only the fields needed by the frontend to avoid sending sensitive info
-        const [rows] = await db.execute('SELECT id, username, name FROM users WHERE department = ? ORDER BY name', [department]);
+        const pool = getDb();
+        // Select only the fields needed by the frontend to avoid sending sensitive info.
+        // Also, only return active users for the login list.
+        const [rows] = await pool.execute(
+            'SELECT id, username, name FROM users WHERE department = ? AND is_active = TRUE ORDER BY name ASC',
+            [department]
+        );
         res.json(rows);
     } catch (error) {
-        console.error(`Failed to fetch users for department ${req.params.department}:`, error);
+        console.error(`Failed to fetch users for department ${department}:`, error);
         res.status(500).json({ message: 'Error fetching users' });
     }
 });
@@ -110,24 +107,6 @@ router.post('/users/bulk-create', ensureAdmin, async (req, res) => {
     }
 });
 
-router.put('/users/:id/promote', ensureAdmin, async (req, res) => {
-    const { id } = req.params;
-    const { password } = req.body;
-    if (!password) {
-        return res.status(400).json({ message: 'A password is required to promote a user to admin.' });
-    }
-    const db = getDb();
-    try {
-        const saltRounds = 10;
-        const hashedPassword = await bcrypt.hash(password, saltRounds);
-        await db.execute('UPDATE users SET is_admin = TRUE, password = ? WHERE id = ?', [hashedPassword, id]);
-        res.json({ success: true, message: 'User promoted to admin.' });
-    } catch (error) {
-        console.error(`Failed to promote user ${id}:`, error);
-        res.status(500).json({ message: 'Error promoting user.' });
-    }
-});
-
 /**
  * @route   PUT /users/:id/set-password
  * @desc    Set a user's password and promote them to admin
@@ -159,23 +138,28 @@ router.put('/users/:id/set-password', ensureAdmin, async (req, res) => {
 
 router.put('/users/:id', ensureAdmin, async (req, res) => {
     const { id } = req.params;
-    const { name } = req.body;
+    const { name, department } = req.body;
 
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
-        return res.status(400).json({ message: 'A valid name is required.' });
+    if (!name || typeof name !== 'string' || name.trim().length === 0 || !department) {
+        return res.status(400).json({ message: 'A valid name and department are required.' });
     }
 
-    const db = getDb();
+    const pool = getDb();
     try {
-        await db.execute('UPDATE users SET name = ? WHERE id = ?', [name.trim(), id]);
-        const [rows] = await db.execute('SELECT id, username, name, department, is_admin, is_active FROM users WHERE id = ?', [id]);
-        if (rows.length === 0) {
-            return res.status(404).json({ message: 'User not found after update.' });
+        const [updateResult] = await pool.execute(
+            'UPDATE users SET name = ?, department = ? WHERE id = ?',
+            [name.trim(), department, id]
+        );
+
+        if (updateResult.affectedRows === 0) {
+            return res.status(404).json({ message: 'User not found.' });
         }
+
+        const [rows] = await pool.query('SELECT id, username, name, department, is_admin, is_active FROM users WHERE id = ?', [id]);
         res.json(rows[0]);
     } catch (error) {
-        console.error(`Failed to update name for user ${id}:`, error);
-        res.status(500).json({ message: 'Error renaming user.' });
+        console.error(`Error updating user ${id}:`, error);
+        res.status(500).json({ message: 'Error updating user.' });
     }
 });
 
@@ -213,43 +197,6 @@ router.delete('/users/:id', ensureAdmin, async (req, res) => {
     } catch (error) {
         console.error(`Failed to delete user ${id}:`, error);
         res.status(500).json({ message: 'Error deleting user.' });
-    }
-});
-
-router.put('/departments/rename', ensureAdmin, async (req, res) => {
-    const { oldName, newName } = req.body;
-
-    if (!oldName || !newName || typeof oldName !== 'string' || typeof newName !== 'string' || oldName.trim().length === 0 || newName.trim().length === 0) {
-        return res.status(400).json({ message: 'Both old and new department names are required.' });
-    }
-
-    const trimmedOldName = oldName.trim();
-    const trimmedNewName = newName.trim();
-
-    if (trimmedOldName.toLowerCase() === trimmedNewName.toLowerCase()) {
-        // No change needed, but not an error.
-        return res.json({ success: true, message: 'Department name is the same.' });
-    }
-
-    const db = getDb();
-    try {
-        // Check if the new department name already exists for another department
-        const [existing] = await db.execute('SELECT 1 FROM users WHERE department = ? AND department != ? LIMIT 1', [trimmedNewName, trimmedOldName]);
-        if (existing.length > 0) {
-            return res.status(409).json({ message: `A department named '${trimmedNewName}' already exists.` });
-        }
-
-        // Update all users in the old department to the new department name
-        const [updateResult] = await db.execute('UPDATE users SET department = ? WHERE department = ?', [trimmedNewName, trimmedOldName]);
-
-        if (updateResult.affectedRows === 0) {
-            return res.status(404).json({ message: `Department '${trimmedOldName}' not found.` });
-        }
-
-        res.json({ success: true, message: `Department '${trimmedOldName}' renamed to '${trimmedNewName}'.` });
-    } catch (error) {
-        console.error(`Failed to rename department from '${trimmedOldName}' to '${trimmedNewName}':`, error);
-        res.status(500).json({ message: 'Error renaming department.' });
     }
 });
 

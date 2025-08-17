@@ -11,7 +11,7 @@ const formatDateTimeForMySQL = (date) => {
 };
 
 // GET /api/tournaments - for a list of all tournaments with participant counts
-router.get('/tournaments', async (req, res) => {
+router.get('/', async (req, res) => {
     const db = getDb();
     try {
         const query = `
@@ -33,7 +33,7 @@ router.get('/tournaments', async (req, res) => {
 });
 
 // GET /api/tournaments/archive - for a paginated, filterable list of all tournaments
-router.get('/tournaments/archive', async (req, res) => {
+router.get('/archive', async (req, res) => {
     const db = getDb();
     try {
         const {
@@ -86,7 +86,7 @@ router.get('/tournaments/archive', async (req, res) => {
 });
 
 // GET /api/tournaments/:id - for a single tournament's details
-router.get('/tournaments/:id', async (req, res) => {
+router.get('/:id', async (req, res) => {
     const { id } = req.params;
     const db = getDb();
     try {
@@ -113,7 +113,7 @@ router.get('/tournaments/:id', async (req, res) => {
 });
 
 // POST /api/tournaments/:id/generate-bracket - generates a single-elimination bracket
-router.post('/tournaments/:id/generate-bracket', ensureAdmin, async (req, res) => {
+router.post('/:id/generate-bracket', ensureAdmin, async (req, res) => {
     const { id } = req.params;
     const db = getDb();
     const connection = await db.getConnection();
@@ -250,7 +250,7 @@ router.post('/tournaments/:id/generate-bracket', ensureAdmin, async (req, res) =
 });
 
 // Reset a tournament's bracket (delete all matches)
-router.delete('/tournaments/:id/bracket', ensureAdmin, async (req, res) => {
+router.delete('/:id/bracket', ensureAdmin, async (req, res) => {
     const { id } = req.params;
     const db = getDb();
     const connection = await db.getConnection();
@@ -292,7 +292,7 @@ router.delete('/tournaments/:id/bracket', ensureAdmin, async (req, res) => {
 });
 
 // Create a new tournament (Admins only)
-router.post('/tournaments', ensureAdmin, async (req, res) => {
+router.post('/', ensureAdmin, async (req, res) => {
     const {
         name,
         game,
@@ -328,7 +328,7 @@ router.post('/tournaments', ensureAdmin, async (req, res) => {
 });
 
 // Update an existing tournament (Admins only)
-router.put('/tournaments/:id', ensureAdmin, async (req, res) => {
+router.put('/:id', async (req, res) => {
     const { id } = req.params;
     const {
         name,
@@ -369,7 +369,7 @@ router.put('/tournaments/:id', ensureAdmin, async (req, res) => {
 
 
 // Toggle enrollment status for a tournament
-router.put('/tournaments/:id/enrollment', ensureAdmin, async (req, res) => {
+router.put('/:id/enrollment', ensureAdmin, async (req, res) => {
     const { id } = req.params;
     const { enrollment } = req.body;
     const db = getDb();
@@ -398,7 +398,7 @@ router.put('/tournaments/:id/enrollment', ensureAdmin, async (req, res) => {
 });
 
 // Generate a schedule for a tournament's matches
-router.post('/tournaments/:id/schedule', ensureAdmin, async (req, res) => {
+router.post('/:id/schedule', ensureAdmin, async (req, res) => {
     const { id } = req.params;
     const db = getDb();
     const connection = await db.getConnection();
@@ -470,130 +470,8 @@ router.post('/tournaments/:id/schedule', ensureAdmin, async (req, res) => {
     }
 });
 
-// Declare a winner for a match
-router.post('/matches/:id/winner', ensureAdmin, async (req, res) => {
-    const matchId = req.params.id;
-    const { winnerId } = req.body;
-    const db = getDb();
-    const connection = await db.getConnection();
-
-    if (!winnerId) {
-        connection.release();
-        return res.status(400).json({ message: 'Winner ID is required.' });
-    }
-
-    try {
-        await connection.beginTransaction();
-        
-        // 1. Fetch current match details
-        const [matchDetailsRows] = await connection.execute('SELECT * FROM matches WHERE id = ?', [matchId]);
-        if (matchDetailsRows.length === 0) throw new Error('Match not found.');
-        const matchDetails = matchDetailsRows[0];
-        const { tournament_id, round_number, match_in_round } = matchDetails;
-
-        // Ensure the winner is one of the participants
-        if (winnerId != matchDetails.player1_id && winnerId != matchDetails.player2_id) {
-             return res.status(400).json({ message: 'Winner must be a participant in the match.' });
-        }
-
-        // 2. Update the current match
-        await connection.execute(
-            "UPDATE matches SET winner_id = ?, status = 'Complete' WHERE id = ?",
-            [winnerId, matchId]
-        );
-
-        // 3. Advance winner to the next round
-        const [totalRoundsRows] = await connection.execute('SELECT MAX(round_number) as total_rounds FROM matches WHERE tournament_id = ?', [tournament_id]);
-        const totalRounds = totalRoundsRows[0].total_rounds;
-
-        if (round_number < totalRounds) {
-            const nextRoundMatchNum = Math.ceil(match_in_round / 2);
-            const playerPosition = (match_in_round % 2 === 1) ? 'player1_id' : 'player2_id';
-            await connection.execute(
-                `UPDATE matches SET ${playerPosition} = ? WHERE tournament_id = ? AND round_number = ? AND match_in_round = ?`,
-                [winnerId, tournament_id, round_number + 1, nextRoundMatchNum]
-            );
-        } else {
-            // This was the final match, tournament is over
-            await connection.execute("UPDATE tournaments SET status = 'Finished' WHERE id = ?", [tournament_id]);
-        }
-
-        await connection.commit();
-
-        const [updatedMatches] = await connection.execute(
-            `SELECT m.*, p1.name as player1_name, p2.name as player2_name
-             FROM matches m
-             LEFT JOIN users p1 ON m.player1_id = p1.id
-             LEFT JOIN users p2 ON m.player2_id = p2.id
-             WHERE m.tournament_id = ?
-             ORDER BY m.round_number, m.match_in_round`,
-            [tournament_id]
-        );
-        res.json(updatedMatches);
-    } catch (error) {
-        await connection.rollback();
-        console.error(`Failed to declare winner for match ${matchId}:`, error);
-        res.status(500).json({ message: 'Error declaring winner.' });
-    } finally {
-        connection.release();
-    }
-});
-
-// Reset a match winner
-router.post('/matches/:id/reset', ensureAdmin, async (req, res) => {
-    const matchId = req.params.id;
-    const db = getDb();
-    const connection = await db.getConnection();
-    try {
-        await connection.beginTransaction();
-
-        const [matchRows] = await connection.execute('SELECT * FROM matches WHERE id = ?', [matchId]);
-        if (matchRows.length === 0) {
-            return res.status(404).json({ message: 'Match not found.' });
-        }
-        const { tournament_id, round_number, match_in_round, winner_id } = matchRows[0];
-        
-        if (!winner_id) {
-            return res.status(400).json({ message: 'Match does not have a winner to reset.' });
-        }
-
-        // Reset the winner and status for the current match
-        await connection.execute(
-            "UPDATE matches SET winner_id = NULL, status = 'Pending' WHERE id = ?",
-            [matchId]
-        );
-
-        // Also remove the advanced player from the next round's match
-        const [totalRoundsRows] = await connection.execute('SELECT MAX(round_number) as total_rounds FROM matches WHERE tournament_id = ?', [tournament_id]);
-        const totalRounds = totalRoundsRows[0].total_rounds;
-
-        if (round_number < totalRounds) {
-            const nextRoundMatchNum = Math.ceil(match_in_round / 2);
-            const playerPosition = (match_in_round % 2 === 1) ? 'player1_id' : 'player2_id';
-            await connection.execute(
-                `UPDATE matches SET ${playerPosition} = NULL WHERE tournament_id = ? AND round_number = ? AND match_in_round = ? AND ${playerPosition} = ?`,
-                [tournament_id, round_number + 1, nextRoundMatchNum, winner_id]
-            );
-        }
-        
-        // If the tournament was finished, revert its status
-        await connection.execute("UPDATE tournaments SET status = 'In-Progress' WHERE id = ? AND status = 'Finished'", [tournament_id]);
-
-        await connection.commit();
-        
-        const [updatedMatches] = await connection.execute(`SELECT m.*, p1.name as player1_name, p2.name as player2_name FROM matches m LEFT JOIN users p1 ON m.player1_id = p1.id LEFT JOIN users p2 ON m.player2_id = p2.id WHERE m.tournament_id = ? ORDER BY m.round_number, m.match_in_round`, [tournament_id]);
-        res.json(updatedMatches);
-    } catch (error) {
-        await connection.rollback();
-        console.error(`Failed to reset match ${matchId}:`, error);
-        res.status(500).json({ message: 'Error resetting match.' });
-    } finally {
-        connection.release();
-    }
-});
-
 // Get leaderboard for a single tournament
-router.get('/tournaments/:id/leaderboard', async (req, res) => {
+router.get('/:id/leaderboard', async (req, res) => {
     const { id } = req.params;
     const db = getDb();
     try {
@@ -620,7 +498,7 @@ router.get('/tournaments/:id/leaderboard', async (req, res) => {
 });
 
 // GET eligible users for a tournament (Admin only)
-router.get('/tournaments/:id/eligible-users', ensureAdmin, async (req, res) => {
+router.get('/:id/eligible-users', ensureAdmin, async (req, res) => {
     const { id } = req.params;
     const db = getDb();
     try {
@@ -641,7 +519,7 @@ router.get('/tournaments/:id/eligible-users', ensureAdmin, async (req, res) => {
 });
 
 // Enroll a specific user into a tournament (Admin only)
-router.post('/tournaments/:id/admin-enroll', ensureAdmin, async (req, res) => {
+router.post('/:id/admin-enroll', ensureAdmin, async (req, res) => {
     const tournamentId = req.params.id;
     const { userId } = req.body;
     const db = getDb();
@@ -685,7 +563,7 @@ router.post('/tournaments/:id/admin-enroll', ensureAdmin, async (req, res) => {
 });
 
 // Remove a participant from a tournament (Admin only)
-router.delete('/tournaments/:tournamentId/participants/:userId', ensureAdmin, async (req, res) => {
+router.delete('/:tournamentId/participants/:userId', ensureAdmin, async (req, res) => {
     const { tournamentId, userId } = req.params;
     const db = getDb();
 
@@ -716,7 +594,7 @@ router.delete('/tournaments/:tournamentId/participants/:userId', ensureAdmin, as
 });
 
 // Enroll in a tournament
-router.post('/tournaments/:id/enroll', ensureAuthenticated, async (req, res) => {
+router.post('/:id/enroll', ensureAuthenticated, async (req, res) => {
     const tournamentId = req.params.id;
     const userId = req.user.id;
     const db = getDb();
@@ -754,7 +632,7 @@ router.post('/tournaments/:id/enroll', ensureAuthenticated, async (req, res) => 
 });
 
 // Unenroll from a tournament
-router.delete('/tournaments/:id/enroll', ensureAuthenticated, async (req, res) => {
+router.delete('/:id/enroll', ensureAuthenticated, async (req, res) => {
     const tournamentId = req.params.id;
     const userId = req.user.id;
     const db = getDb();

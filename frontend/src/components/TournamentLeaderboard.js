@@ -41,6 +41,7 @@ const TournamentLeaderboard = ({ tournamentId }) => {
                         <th>Player</th>
                         <th>Wins</th>
                         <th>Matches Played</th>
+                        <th>Win Rate</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -50,6 +51,7 @@ const TournamentLeaderboard = ({ tournamentId }) => {
                             <td>{player.name}</td>
                             <td>{player.matches_won}</td>
                             <td>{player.matches_played}</td>
+                            <td>{parseFloat(player.win_rate).toFixed(1)}%</td>
                         </tr>
                     ))}
                 </tbody>

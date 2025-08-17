@@ -40,7 +40,7 @@ const UserManagement = () => {
                 if (currentDept || deptsRes.data.length === 0) {
                     return currentDept;
                 }
-                return deptsRes.data[0];
+                return deptsRes.data[0].name;
             });
         } catch (err) {
             setError('Failed to load user data. Please try again.');
@@ -109,14 +109,17 @@ const UserManagement = () => {
         }
     };
 
-    const handleDeleteDepartment = async (departmentName) => {
-        // This function is currently not fully functional because the API at GET /api/departments
-        // returns an array of strings, not objects with IDs. Deleting by name is not a standard
-        // REST practice and can be ambiguous. The backend should be updated to provide IDs.
-        // For now, we disable the action and inform the user and developer.
-        const message = `Deleting departments is not fully supported. The API must provide department IDs to ensure the correct department is deleted.`;
-        showTemporaryMessage(message);
-        console.error(`handleDeleteDepartment was called for '${departmentName}', but no ID is available from the API.`);
+    const handleDeleteDepartment = async (departmentId, departmentName) => {
+        const confirmText = `Are you sure you want to delete the "${departmentName}" department? Any users in this department will be unassigned.`;
+        if (window.confirm(confirmText)) {
+            try {
+                await axios.delete(`${API_URL}/departments/${departmentId}`);
+                showTemporaryMessage('Department deleted successfully!');
+                fetchUsersAndDepartments(); // Refetch all data to ensure consistency
+            } catch (err) {
+                showTemporaryMessage(err.response?.data?.message || 'Failed to delete department.');
+            }
+        }
     }
 
     const handleToggleArchive = async (userId, is_active) => {
@@ -184,6 +187,7 @@ const UserManagement = () => {
             {userToRename && ( // Rename User Modal
                 <RenameUserModal
                     user={userToRename}
+                    departments={departments}
                     onClose={() => setUserToRename(null)}
                     onUserRenamed={handleUserRenamed}
                 />
@@ -222,7 +226,7 @@ const UserManagement = () => {
                         />
                         <datalist id="department-list">
                             {departments.map(dept => (
-                                <option key={dept} value={dept} />
+                                <option key={dept.id} value={dept.name} />
                             ))}
                         </datalist>
                     </div>
@@ -244,17 +248,17 @@ const UserManagement = () => {
                 </form>
                 <ul className="department-list">
                     {departments.map(dept => (
-                        <li key={dept} className="department-item">
-                            <span>{dept}</span>
+                        <li key={dept.id} className="department-item">
+                            <span>{dept.name}</span>
                             <div className="department-actions">
                                 <button
-                                    title={`Rename ${dept}`}
+                                    title={`Rename ${dept.name}`}
                                     className="icon-button"
-                                    onClick={() => setDepartmentToRename(dept)}
+                                    onClick={() => setDepartmentToRename(dept.name)}
                                 >
                                     <FaPencilAlt />
                                 </button>
-                                <button title={`Delete ${dept}`} className="icon-button danger" onClick={() => handleDeleteDepartment(dept)}>
+                                <button title={`Delete ${dept.name}`} className="icon-button danger" onClick={() => handleDeleteDepartment(dept.id, dept.name)}>
                                     <FaTrash />
                                 </button>
                             </div>
