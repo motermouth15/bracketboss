@@ -1,4 +1,5 @@
 import React from 'react';
+import { FaBan } from 'react-icons/fa';
 import './ScheduleView.css';
 
 const ScheduleView = ({ matches, blackoutTimes }) => {
@@ -60,6 +61,7 @@ const ScheduleView = ({ matches, blackoutTimes }) => {
                                     </div>
                                     <div className="schedule-details">
                                         <span className="match-players">
+                                            <FaBan className="blackout-icon" />
                                             BLACKOUT PERIOD
                                         </span>
                                         <span className="match-round">

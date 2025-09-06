@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
+import { FaGamepad, FaClock, FaHourglassHalf } from 'react-icons/fa';
 import DateTimePicker from 'react-datetime-picker';
 import MatchCard from './MatchCard';
 import TournamentLeaderboard from './TournamentLeaderboard.js';
@@ -254,10 +255,10 @@ const TournamentDetail = ({ user }) => {
             {isEditModalOpen && <EditTournamentModal tournament={tournament} onClose={() => setIsEditModalOpen(false)} onUpdateSuccess={handleUpdateSuccess} />}
             <header className="tournament-detail-header">
                 <h1>{tournament.name}</h1>
-                <h2>{tournament.game}</h2>
+                <h2 className="game-title"><FaGamepad className="detail-icon" /> {tournament.game}</h2>
                 <div className="tournament-meta-details">
-                    <span><strong>Match Time:</strong> {tournament.match_time_minutes} minutes</span>
-                    <span><strong>Cool-down:</strong> {tournament.cool_off_minutes} minutes</span>
+                    <span className="meta-item"><FaClock className="detail-icon" /> <strong>Match Time:</strong> {tournament.match_time_minutes} minutes</span>
+                    <span className="meta-item"><FaHourglassHalf className="detail-icon" /> <strong>Cool-down:</strong> {tournament.cool_off_minutes} minutes</span>
                 </div>
             </header>
 
