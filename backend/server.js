@@ -16,6 +16,7 @@ const tournamentRoutes = require('./routes/tournaments');
 const leaderboardRoutes = require('./routes/leaderboard');
 const departmentRoutes = require('./routes/departments');
 const matchRoutes = require('./routes/matches');
+const settingsRoutes = require('./routes/settings');
 
 // --- Load Environment Variables ---
 require('dotenv').config();
@@ -83,6 +84,7 @@ const startServer = async () => {
     // Mount specific routes BEFORE more generic ones to ensure they are matched correctly.
     app.use('/api/departments', departmentRoutes);
     app.use('/api/matches', matchRoutes);
+    app.use('/api/settings', settingsRoutes);
 
     app.use('/api', authRoutes);
     app.use('/api', userRoutes);
