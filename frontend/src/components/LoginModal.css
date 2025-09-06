@@ -24,6 +24,21 @@
   transition: background-color 0.3s, color 0.3s;
 }
 
+/* New back button style */
+.modal-back-button {
+  position: absolute;
+  top: 10px;
+  left: 15px;
+  background: none;
+  border: none;
+  font-size: 1.2rem; /* Slightly smaller than close button */
+  line-height: 1;
+  color: var(--secondary-color);
+  cursor: pointer;
+  padding: 5px; /* Increase clickable area */
+  transition: color 0.2s;
+}
+
 /* This targets the button with className="close-button" in LoginModal.js */
 .close-button {
   position: absolute;
@@ -38,7 +53,8 @@
   transition: color 0.2s;
 }
 
-.close-button:hover {
+.close-button:hover,
+.modal-back-button:hover {
   color: var(--text-color);
 }
 
@@ -98,15 +114,6 @@
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
   border-color: var(--primary-color);
-}
-
-.back-button {
-  background: none;
-  border: none;
-  color: var(--secondary-color);
-  cursor: pointer;
-  margin-top: 1rem;
-  text-decoration: underline;
 }
 
 .login-loader {

@@ -46,7 +46,7 @@ const setupDatabase = async () => {
             const hashedPassword = await bcrypt.hash(adminPass, saltRounds);
 
             await db.execute('INSERT INTO users (username, password, name, department, is_admin, is_active) VALUES (?, ?, ?, ?, ?, ?)',
-            [adminUser, hashedPassword, 'Administrator', 'IT', true, true]);
+            [adminUser, hashedPassword, adminUser, 'IT', true, true]);
 
             console.log(`Default admin user '${adminUser}' created successfully.`);
         } else {

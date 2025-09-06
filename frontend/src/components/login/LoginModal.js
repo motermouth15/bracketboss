@@ -7,7 +7,7 @@ import './LoginModal.css';
 
 const API_URL = '/api';
 
-const LoginModal = ({ onLoginSuccess }) => {
+const LoginModal = ({ onLoginSuccess, onClose }) => {
     const [step, setStep] = useState('department'); // department, user, password
     const [departments, setDepartments] = useState([]);
     const [usersInDept, setUsersInDept] = useState([]);
@@ -95,8 +95,9 @@ const LoginModal = ({ onLoginSuccess }) => {
     };
 
     return (
-        <div className="modal-overlay">
-            <div className="modal-content login-modal">
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal-content login-modal" onClick={e => e.stopPropagation()}>
+                <button className="close-button" onClick={onClose} aria-label="Close">&times;</button>
                 {renderStep()}
             </div>
         </div>
@@ -104,4 +105,3 @@ const LoginModal = ({ onLoginSuccess }) => {
 };
 
 export default LoginModal;
-

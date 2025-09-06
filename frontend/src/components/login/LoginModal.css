@@ -1,3 +1,26 @@
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--modal-overlay-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    transition: background-color 0.3s;
+}
+
+.modal-content {
+    background-color: var(--surface-color);
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    position: relative;
+    transition: background-color 0.3s, color 0.3s;
+}
+
 .login-modal {
     max-width: 400px;
     text-align: center;
@@ -42,12 +65,33 @@
 .back-button {
     background: none;
     border: none;
-    color: var(--text-secondary-color);
+    color: var(--secondary-color);
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: 1.2rem;
     position: absolute;
-    top: 1.5rem;
-    left: 1.5rem;
+    top: 10px;
+    left: 15px;
+    padding: 5px;
+    line-height: 1;
+    transition: color 0.2s;
+}
+
+.close-button {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--secondary-color);
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.back-button:hover,
+.close-button:hover {
+    color: var(--text-color);
 }
 
 .login-form {
@@ -61,4 +105,3 @@
 .login-form .button-primary {
     width: 100%;
 }
-
