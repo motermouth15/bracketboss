@@ -1,139 +1,36 @@
-.tournament-detail-header {
-    margin-bottom: 2rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.tournament-detail-header h1 {
-    margin-top: 0;
-}
-
-.tournament-detail-header h2 {
-    margin-bottom: 1rem;
-    color: var(--border-color);
-    font-style: italic;
-}
-
-.tournament-meta-details {
+.tournament-detail-header .game-title,
+.tournament-detail-header .meta-item {
     display: flex;
-    gap: 2rem;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.tournament-detail-header .detail-icon {
+    color: var(--primary-color);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.tournament-detail-header .game-title {
+    margin: 0.5rem 0 1rem;
+    font-size: 1.5rem;
+    color: var(--secondary-text-color);
+    font-weight: normal;
+}
+
+.tournament-detail-header .tournament-meta-details {
+    display: flex;
+    flex-wrap: wrap; /* Allow wrapping on smaller screens */
+    gap: 1rem 2rem; /* row-gap column-gap */
+    color: var(--secondary-text-color);
+    font-size: 0.9rem;
+}
+
+.tournament-detail-header .meta-item strong {
     color: var(--text-color);
 }
 
-.tournament-detail-container {
-    /* Main container styles if needed */
-}
-
-.participant-list li {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 0;
-}
-
-.remove-participant-btn {
-    background-color: var(--danger-color);
-    color: var(--danger-text-color, #fff);
-    border: none;
-    border-radius: 50%;
-    width: 24px;
-    height: 24px;
-    font-size: 1rem;
-    font-weight: bold;
-    line-height: 24px;
-    text-align: center;
-    cursor: pointer;
-    transition: filter 0.2s;
-    padding: 0;
-}
-
-.remove-participant-btn:hover {
-    filter: brightness(0.9);
-}
-
-.admin-actions {
-    margin-bottom: 1.5rem;
-    padding: 1rem;
-    background-color: var(--surface-color);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    text-align: center;
-    display: flex;
-    gap: 1rem;
-    justify-content: center;
-}
-
-.admin-actions button {
-    background-color: var(--success-color);
-    color: var(--success-text-color, #fff);
-    padding: 0.75rem 1.5rem;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 1rem;
-    font-weight: bold;
-    transition: filter 0.2s;
-}
-
-.admin-actions button:hover {
-    filter: brightness(0.9);
-}
-
-.admin-actions .button-danger {
-    background-color: var(--danger-color);
-}
-
-.admin-actions .button-danger:hover {
-    filter: brightness(0.9);
-}
-
-.admin-actions .button-secondary {
-    background-color: var(--disabled-color);
-}
-
-.admin-actions .button-secondary:hover {
-    filter: brightness(0.9);
-}
-
-.user-actions {
-    margin-bottom: 1.5rem;
-    text-align: center;
-}
-
-.user-actions button {
-    padding: 0.75rem 1.5rem;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 1rem;
-    font-weight: bold;
-    transition: filter 0.2s;
-}
-
-.user-actions .button-primary {
-    background-color: var(--primary-color);
-    color: var(--primary-text-color, #fff);
-}
-.user-actions .button-primary:hover {
-    filter: brightness(0.9);
-}
-
-.user-actions .button-danger {
-    background-color: var(--danger-color);
-    color: var(--danger-text-color, #fff);
-}
-.user-actions .button-danger:hover {
-    filter: brightness(0.9);
-}
-
-.admin-actions .button-primary {
-    background-color: var(--primary-color);
-}
-
-.admin-actions .button-primary:hover {
-    filter: brightness(0.9);
-}
-
+/* --- Admin Schedule Settings Panel --- */
 .admin-settings-panel {
     background-color: var(--surface-color);
     border: 1px solid var(--border-color);
@@ -142,59 +39,116 @@
     margin-bottom: 2rem;
 }
 
-.admin-settings-panel h3, .admin-settings-panel h4 {
+.admin-settings-panel h3 {
     margin-top: 0;
+    padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--border-color);
-    padding-bottom: 0.5rem;
-    margin-bottom: 1rem;
 }
 
-.blackout-list {
+.admin-settings-panel p {
+    color: var(--secondary-text-color);
+    font-size: 0.9rem;
     margin-bottom: 1.5rem;
 }
 
-.blackout-item {
+/* --- Blackout List --- */
+.blackout-list {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Scoping .blackout-item to avoid conflict with ScheduleView.css */
+.admin-settings-panel .blackout-item {
+    display: flex;
     align-items: center;
-    background-color: var(--background-color);
+    gap: 0.75rem;
+    background-color: var(--primary-color);
+    color: var(--primary-text-color, #fff);
     padding: 0.5rem 1rem;
-    border-radius: 4px;
-    margin-bottom: 0.5rem;
+    border-radius: 16px;
+    font-size: 0.9rem;
+    border: 1px solid transparent;
 }
 
 .remove-btn {
-    background-color: var(--danger-color);
-    color: var(--danger-text-color, #fff);
+    background: var(--danger-color);
+    color: var(--danger-text-color);
     border: none;
     border-radius: 50%;
     width: 22px;
     height: 22px;
-    font-size: 1rem;
-    line-height: 22px;
     cursor: pointer;
-    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    line-height: 1;
+    transition: filter 0.2s;
 }
 
+.remove-btn:hover {
+    filter: brightness(0.9);
+}
+
+/* --- Add Blackout Form --- */
 .add-blackout-form {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.add-blackout-form h4 {
+    margin: 0;
 }
 
 .date-picker-group {
     display: flex;
     align-items: center;
     gap: 1rem;
-    margin-bottom: 1rem;
+}
+
+.date-picker-group label {
+    font-weight: bold;
+    min-width: 50px;
 }
 
 .save-settings-btn {
-    margin-top: 1rem;
     width: 100%;
-    background-color: var(--success-color);
+    padding: 0.75rem 1.5rem;
+    font-size: 1.1rem;
+    margin-top: 1rem; /* Add space above the button */
+    /* Ensure it uses primary colors, overriding generic button styles if needed */
+    background-color: var(--primary-color);
+    color: var(--primary-text-color, #fff);
+    border: none;
 }
 
-.save-settings-btn:hover {
-    filter: brightness(0.9);
+/* --- DateTimePicker Styles --- */
+/* These styles will apply to the DateTimePicker in both the modal and this panel */
+.react-datetime-picker {
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    border-radius: 4px;
+    padding: 0.5rem;
+}
+
+.react-datetime-picker__wrapper {
+    border: none;
+}
+
+.react-datetime-picker__inputGroup__input {
+    color: var(--text-color);
+    background-color: transparent;
+    border: none;
+}
+
+.react-datetime-picker__inputGroup__divider,
+.react-datetime-picker__inputGroup__leadingZero {
+    color: var(--border-color);
 }

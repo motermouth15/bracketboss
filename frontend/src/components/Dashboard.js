@@ -121,9 +121,9 @@ const Dashboard = ({ user }) => {
         <>
           <div className="dashboard-actions">
             <Link to="/tournaments/all" className="view-all-link">View All</Link>
-            {user && user.is_admin ? (
+            {user && !!user.is_admin && (
               <button onClick={() => setCreateModalOpen(true)}>Create Tournament</button>
-            ) : null}
+            )}
           </div>
           <TournamentList title="In Progress" tournaments={categorizedTournaments.inProgress} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />
           <TournamentList title="Open For Enrollment" tournaments={categorizedTournaments.openForEnrollment} user={user} enrolledTournamentIds={enrolledTournamentIds} onEnroll={handleEnroll} onUnenroll={handleUnenroll} />

@@ -44,19 +44,9 @@ function AppContent() {
     showTemporaryMessage(`Welcome, ${loggedInUser.name}!`);
   };
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-      showTemporaryMessage('Logged out successfully.');
-    } catch (error) {
-      setMessage('Logout failed.');
-      console.error('Logout error:', error);
-    }
-  };
-
   return (
     <div className="app-container">
-      <Header user={user} onLoginClick={() => setLoginModalOpen(true)} handleLogout={handleLogout} />
+      <Header onLoginClick={() => setLoginModalOpen(true)} />
       <main className="main-content">
         {message && <p className="message">{message}</p>}
         <Routes>
