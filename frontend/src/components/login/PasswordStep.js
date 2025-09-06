@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FaArrowLeft } from 'react-icons/fa';
 
 const PasswordStep = ({ username, onLogin, onBack, error }) => {
     const [password, setPassword] = useState('');
@@ -15,7 +16,9 @@ const PasswordStep = ({ username, onLogin, onBack, error }) => {
 
     return (
         <div className="login-step">
-            <button className="back-button" onClick={onBack}>&larr; Back to User Selection</button>
+            <button className="back-button" onClick={onBack} aria-label="Back to User Selection">
+                <FaArrowLeft />
+            </button>
             <h3>Enter Password for {username}</h3>
             <form onSubmit={handleSubmit} className="login-form">
                 <div className="form-group">
@@ -36,4 +39,3 @@ const PasswordStep = ({ username, onLogin, onBack, error }) => {
 };
 
 export default PasswordStep;
-

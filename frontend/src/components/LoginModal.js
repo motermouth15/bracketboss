@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { FaArrowLeft } from 'react-icons/fa';
 
 const API_URL = '/api';
 
@@ -70,6 +71,12 @@ const LoginModal = ({ onClose, onLoginSuccess }) => {
     setIsLoading(false);
   };
 
+  const BackButton = ({ toStep }) => (
+    <button className="modal-back-button" onClick={() => setStep(toStep)} aria-label="Go back">
+      <FaArrowLeft />
+    </button>
+  );
+
   const renderStep = () => {
     if (isLoading) return <div className="login-loader">Loading...</div>;
 
@@ -77,6 +84,7 @@ const LoginModal = ({ onClose, onLoginSuccess }) => {
       case 'users':
         return (
           <>
+            <BackButton toStep="departments" />
             <h2>Select Your Name</h2>
             <ul className="login-list">
               {users.map(user => (
@@ -85,12 +93,12 @@ const LoginModal = ({ onClose, onLoginSuccess }) => {
                 </li>
               ))}
             </ul>
-            <button className="back-button" onClick={() => setStep('departments')}>Back to Departments</button>
           </>
         );
       case 'password':
         return (
           <>
+            <BackButton toStep="users" />
             <h2>Enter Password for {selectedUser.name}</h2>
             <form onSubmit={handlePasswordSubmit} className="login-password-form">
               <input
@@ -103,7 +111,6 @@ const LoginModal = ({ onClose, onLoginSuccess }) => {
               />
               <button type="submit">Login</button>
             </form>
-            <button className="back-button" onClick={() => setStep('users')}>Back to User List</button>
           </>
         );
       case 'departments':
