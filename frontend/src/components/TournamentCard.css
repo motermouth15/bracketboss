@@ -37,7 +37,7 @@
     align-items: center;
     gap: 0.5rem;
     margin: 0.5rem 0;
-    color: var(--border-color); /* Using border-color for a muted look */
+    color: var(--secondary-color); /* Using border-color for a muted look */
 }
 
 .detail-icon {

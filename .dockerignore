@@ -1,0 +1,10 @@
+# This file tells Docker which files and directories to ignore when building an image.
+
+.git
+.gitignore
+.env
+
+# Ignore node_modules in both frontend and backend subdirectories
+**/node_modules
+
+npm-debug.log

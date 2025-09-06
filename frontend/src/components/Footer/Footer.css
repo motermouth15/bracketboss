@@ -1,0 +1,38 @@
+.app-footer {
+  padding: 1rem;
+  text-align: center;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  /* Use the app's theme variables */
+  border-top: 1px solid var(--border-color);
+  background-color: var(--background-color);
+  color: var(--text-color);
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+}
+
+/* Style links within the footer to match the theme */
+.app-footer a {
+  color: var(--text-color);
+  text-decoration: none;
+  transition: color 0.2s ease-in-out;
+}
+
+.app-footer a:hover {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
+
+.github-icon {
+  font-size: 1.5rem;
+  color: var(--text-color);
+  vertical-align: middle;
+  transition: color 0.2s ease-in-out;
+}
+
+.github-icon:hover {
+  /* Use the app's primary color for the hover effect */
+  color: var(--primary-color);
+}

@@ -84,6 +84,21 @@ const setupDatabase = async () => {
         SELECT DISTINCT department FROM users WHERE department IS NOT NULL AND department != ''
     `);
 
+    // Create and seed settings table
+    await db.execute(`
+        CREATE TABLE IF NOT EXISTS settings (
+            setting_key VARCHAR(50) PRIMARY KEY,
+            setting_value VARCHAR(255) NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+    `);
+    console.log('Settings table checked/created.');
+
+    // Seed the settings table with a default theme if it doesn't exist.
+    await db.execute(`
+        INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('theme', 'default')
+    `);
+
     // 3. Create tournaments table
     await db.execute(`
         CREATE TABLE IF NOT EXISTS tournaments (
