@@ -89,7 +89,17 @@ const TournamentDetail = ({ user }) => {
             const { data: updatedMatches } = await axios.post(`${API_URL}/matches/${matchId}/winner`, { winnerId });
             setTournament(prev => ({ ...prev, matches: updatedMatches }));
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to declare winner.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to declare winner.', 'error');
+        }
+    };
+
+    const handleDeleteTournament = async () => {
+        try {
+            await axios.delete(`${API_URL}/tournaments/${id}`);
+            // On success, redirect the user back to the main dashboard
+            navigate('/');
+        } catch (err) {
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to delete tournament.', 'error');
         }
     };
 
@@ -252,7 +262,7 @@ const TournamentDetail = ({ user }) => {
 
     return (
         <div className="tournament-detail-container">
-            {isEditModalOpen && <EditTournamentModal tournament={tournament} onClose={() => setIsEditModalOpen(false)} onUpdateSuccess={handleUpdateSuccess} />}
+            {isEditModalOpen && <EditTournamentModal tournament={tournament} onClose={() => setIsEditModalOpen(false)} onUpdateSuccess={handleUpdateSuccess} onDelete={handleDeleteTournament} />}
             <header className="tournament-detail-header">
                 <h1>{tournament.name}</h1>
                 <h2 className="game-title"><FaGamepad className="detail-icon" /> {tournament.game}</h2>

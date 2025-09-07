@@ -659,4 +659,21 @@ router.delete('/:id/enroll', ensureAuthenticated, async (req, res) => {
     }
 });
 
+// DELETE /api/tournaments/:id - Deletes a tournament
+router.delete('/:id', ensureAdmin, async (req, res) => {
+    const { id } = req.params;
+    const db = getDb();
+    try {
+        const [result] = await db.execute('DELETE FROM tournaments WHERE id = ?', [id]);
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Tournament not found.' });
+        }
+        res.json({ success: true, message: 'Tournament deleted successfully.' });
+    } catch (error) {
+        console.error(`Failed to delete tournament ${id}:`, error);
+        res.status(500).json({ message: 'Error deleting tournament.' });
+    }
+});
+
+>>>>>>> Stashed changes
 module.exports = router;
