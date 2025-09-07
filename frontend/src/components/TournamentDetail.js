@@ -296,7 +296,6 @@ const TournamentDetail = ({ user }) => {
                     {tournament.matches.length > 0 && (
                         <button onClick={handleResetBracket} className="button-danger">Reset Bracket</button>
                     )}
-                    <button onClick={handleDeleteTournament} className="button-danger">Delete Tournament</button>
                 </div>
             ) : null}
 
