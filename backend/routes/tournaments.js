@@ -481,7 +481,11 @@ router.get('/:id/leaderboard', async (req, res) => {
                 u.name,
                 u.username,
                 SUM(CASE WHEN m.status = 'Complete' AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_played,
-                SUM(CASE WHEN m.winner_id = u.id AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_won
+                SUM(CASE WHEN m.winner_id = u.id AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) AS matches_won,
+                COALESCE((
+                    SUM(CASE WHEN m.winner_id = u.id AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END) / 
+                    NULLIF(SUM(CASE WHEN m.status = 'Complete' AND m.player1_id IS NOT NULL AND m.player2_id IS NOT NULL THEN 1 ELSE 0 END), 0)
+                ) * 100, 0) AS win_rate
             FROM tournament_participants tp
             JOIN users u ON tp.user_id = u.id
             LEFT JOIN matches m ON m.tournament_id = tp.tournament_id AND (m.player1_id = u.id OR m.player2_id = u.id)
