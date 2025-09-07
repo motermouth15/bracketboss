@@ -16,7 +16,7 @@ const formatForDateTimeLocal = (isoString) => {
     return localDate.toISOString().slice(0, 16);
 };
 
-const EditTournamentModal = ({ tournament, onClose, onUpdateSuccess }) => {
+const EditTournamentModal = ({ tournament, onClose, onUpdateSuccess, onDelete }) => {
     const [formData, setFormData] = useState({ ...tournament });
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -60,6 +60,12 @@ const EditTournamentModal = ({ tournament, onClose, onUpdateSuccess }) => {
         }
     };
 
+    const handleDelete = () => {
+        if (window.confirm('Are you sure you want to permanently delete this tournament? This action cannot be undone and will remove all associated matches and leaderboard data.')) {
+            onDelete();
+        }
+    };
+
     return (
         <div className="modal-overlay">
             <div className="modal-content">
@@ -95,8 +101,11 @@ const EditTournamentModal = ({ tournament, onClose, onUpdateSuccess }) => {
                         <input type="number" name="cool_off_minutes" value={formData.cool_off_minutes} onChange={handleChange} required />
                     </div>
                     <div className="modal-actions">
-                        <button type="submit" className="button-primary" disabled={isLoading}>{isLoading ? 'Saving...' : 'Save Changes'}</button>
-                        <button type="button" onClick={onClose} disabled={isLoading}>Cancel</button>
+                        <button type="button" className="button-danger" onClick={handleDelete} disabled={isLoading}>Delete Tournament</button>
+                        <div className="modal-actions-right">
+                            <button type="button" className="button-secondary" onClick={onClose} disabled={isLoading}>Cancel</button>
+                            <button type="submit" className="button-primary" disabled={isLoading}>{isLoading ? 'Saving...' : 'Save Changes'}</button>
+                        </div>
                     </div>
                 </form>
             </div>
