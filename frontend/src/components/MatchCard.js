@@ -2,8 +2,8 @@ import React from 'react';
 import { FaUndo } from 'react-icons/fa';
 
 const MatchCard = ({ match, user, onDeclareWinner, onResetWinner }) => {
-    const canDeclareWinner = user && user.is_admin && match.status === 'Pending';
-    const canReset = user && user.is_admin && match.status === 'Complete';
+    const canDeclareWinner = user && !!user.is_admin && match.status === 'Pending';
+    const canReset = user && !!user.is_admin && match.status === 'Complete';
 
     const Player = ({ player, playerId }) => {
         if (!player) {
