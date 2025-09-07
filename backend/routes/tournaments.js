@@ -328,7 +328,7 @@ router.post('/', ensureAdmin, async (req, res) => {
 });
 
 // Update an existing tournament (Admins only)
-router.put('/:id', async (req, res) => {
+router.put('/:id', ensureAdmin, async (req, res) => {
     const { id } = req.params;
     const {
         name,
@@ -656,6 +656,30 @@ router.delete('/:id/enroll', ensureAuthenticated, async (req, res) => {
     } catch (error) {
         console.error(`Failed to unenroll user ${userId} from tournament ${tournamentId}:`, error);
         res.status(500).json({ message: 'Error unenrolling from tournament.' });
+    }
+});
+
+// DELETE /api/tournaments/:id - Deletes a tournament
+router.delete('/:id', ensureAdmin, async (req, res) => {
+    const { id } = req.params;
+    const db = getDb();
+    try {
+        // Check if there are any matches associated with this tournament.
+        // This is a safeguard to prevent deleting a tournament with a generated bracket.
+        const [matches] = await db.execute('SELECT COUNT(*) as count FROM matches WHERE tournament_id = ?', [id]);
+
+        if (matches[0].count > 0) {
+            return res.status(400).json({ message: 'Cannot delete a tournament that has an active or completed bracket. Please reset the bracket first if you wish to delete it.' });
+        }
+
+        const [result] = await db.execute('DELETE FROM tournaments WHERE id = ?', [id]);
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Tournament not found.' });
+        }
+        res.json({ success: true, message: 'Tournament deleted successfully.' });
+    } catch (error) {
+        console.error(`Failed to delete tournament ${id}:`, error);
+        res.status(500).json({ message: 'Error deleting tournament.' });
     }
 });
 

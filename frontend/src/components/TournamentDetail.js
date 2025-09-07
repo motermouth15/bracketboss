@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import { FaGamepad, FaClock, FaHourglassHalf } from 'react-icons/fa';
 import DateTimePicker from 'react-datetime-picker';
@@ -12,6 +11,7 @@ import './TournamentDetail.css';
 import 'react-datetime-picker/dist/DateTimePicker.css';
 import 'react-calendar/dist/Calendar.css';
 import 'react-clock/dist/Clock.css';
+import { useParams, useNavigate } from 'react-router-dom';
 
 const API_URL = '/api';
 
@@ -19,13 +19,14 @@ const TournamentDetail = ({ user }) => {
     const { id } = useParams();
     const [tournament, setTournament] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [message, setMessage] = useState('');
+    const [error, setError] = useState(''); // For permanent page errors
+    const [feedback, setFeedback] = useState({ text: '', type: '' }); // For temporary user feedback
     const [activeTab, setActiveTab] = useState('bracket');
     const [blackouts, setBlackouts] = useState([]);
     const [newBlackoutStart, setNewBlackoutStart] = useState(new Date());
     const [newBlackoutEnd, setNewBlackoutEnd] = useState(new Date());
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const navigate = useNavigate(); // Add this line
 
     const fetchTournament = useCallback(async () => {
         try {
@@ -57,9 +58,10 @@ const TournamentDetail = ({ user }) => {
         }
     }, [tournament]);
     // Helper function to show temporary feedback messages
-    const showTemporaryMessage = (msg) => {
-        setMessage(msg);
-        setTimeout(() => setMessage(''), 4000);
+    const showTemporaryFeedback = (text, type = 'success') => {
+        const duration = type === 'error' ? 6000 : 4000; // 6s for errors, 4s for success
+        setFeedback({ text, type });
+        setTimeout(() => setFeedback({ text: '', type: '' }), duration);
     };
 
     const handleEnrollmentSuccess = (newParticipantList) => {
@@ -67,7 +69,7 @@ const TournamentDetail = ({ user }) => {
             ...prev,
             participants: newParticipantList
         }));
-        showTemporaryMessage('User enrolled successfully!');
+        showTemporaryFeedback('User enrolled successfully!');
     };
 
     const handleGenerateBracket = async () => {
@@ -79,7 +81,7 @@ const TournamentDetail = ({ user }) => {
             const { data: newMatches } = await axios.post(`${API_URL}/tournaments/${id}/generate-bracket`);
             setTournament(prev => ({ ...prev, matches: newMatches }));
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to generate bracket.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to generate bracket.', 'error');
         }
     };
 
@@ -89,7 +91,20 @@ const TournamentDetail = ({ user }) => {
             const { data: updatedMatches } = await axios.post(`${API_URL}/matches/${matchId}/winner`, { winnerId });
             setTournament(prev => ({ ...prev, matches: updatedMatches }));
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to declare winner.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to declare winner.', 'error');
+        }
+    };
+
+    const handleDeleteTournament = async () => {
+        if (!window.confirm("Are you sure you want to permanently delete this tournament? This cannot be undone.")) {
+            return;
+        }
+        try {
+            await axios.delete(`${API_URL}/tournaments/${id}`);
+            // On success, redirect the user back to the main dashboard
+            navigate('/');
+        } catch (err) {
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to delete tournament.', 'error');
         }
     };
 
@@ -102,7 +117,7 @@ const TournamentDetail = ({ user }) => {
             const { data: updatedMatches } = await axios.post(`${API_URL}/matches/${matchId}/reset`);
             setTournament(prev => ({ ...prev, matches: updatedMatches }));
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to reset match.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to reset match.', 'error');
         }
     };
 
@@ -114,9 +129,9 @@ const TournamentDetail = ({ user }) => {
             try {
                 const { data: updatedTournament } = await axios.put(`${API_URL}/tournaments/${id}/enrollment`, { enrollment: newStatus });
                 setTournament(prev => ({ ...prev, ...updatedTournament })); // Update local state with the full returned object
-                showTemporaryMessage(`Enrollment is now ${newStatus}.`);
+                showTemporaryFeedback(`Enrollment is now ${newStatus}.`);
             } catch (err) {
-                showTemporaryMessage(err.response?.data?.message || 'Failed to update enrollment status.');
+                showTemporaryFeedback(err.response?.data?.message || 'Failed to update enrollment status.', 'error');
             }
         }
     };
@@ -132,11 +147,11 @@ const TournamentDetail = ({ user }) => {
 
         try {
             await axios.post(`${API_URL}/tournaments/${id}/enroll`);
-            showTemporaryMessage('Successfully enrolled!');
+            showTemporaryFeedback('Successfully enrolled!');
         } catch (err) {
             // Revert on error
             setTournament(prev => ({ ...prev, participants: originalParticipants }));
-            showTemporaryMessage(err.response?.data?.message || 'Failed to enroll.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to enroll.', 'error');
         }
     };
 
@@ -150,11 +165,11 @@ const TournamentDetail = ({ user }) => {
 
         try {
             await axios.delete(`${API_URL}/tournaments/${id}/enroll`);
-            showTemporaryMessage('Successfully unenrolled.');
+            showTemporaryFeedback('Successfully unenrolled.');
         } catch (err) {
             // Revert on error
             setTournament(prev => ({ ...prev, participants: originalParticipants }));
-            showTemporaryMessage(err.response?.data?.message || 'Failed to unenroll.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to unenroll.', 'error');
         }
     };
 
@@ -166,9 +181,9 @@ const TournamentDetail = ({ user }) => {
             // The API will return the updated tournament object
             const { data: updatedTournament } = await axios.delete(`${API_URL}/tournaments/${id}/bracket`);
             setTournament(updatedTournament); // Use the response to update state directly
-            showTemporaryMessage('Bracket has been reset successfully.');
+            showTemporaryFeedback('Bracket has been reset successfully.');
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to reset bracket.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to reset bracket.', 'error');
         }
     };
 
@@ -182,9 +197,9 @@ const TournamentDetail = ({ user }) => {
                 ...prev,
                 participants: newParticipantList
             }));
-            showTemporaryMessage('Participant removed successfully.');
+            showTemporaryFeedback('Participant removed successfully.');
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to remove participant.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to remove participant.', 'error');
         }
     };
 
@@ -197,20 +212,20 @@ const TournamentDetail = ({ user }) => {
             // The API might return a message object or an array of matches.
             if (Array.isArray(responseData)) {
                 setTournament(prev => ({ ...prev, matches: responseData }));
-                showTemporaryMessage('Schedule generated successfully!');
+                showTemporaryFeedback('Schedule generated successfully!');
             } else {
                 // If it's not an array, it's likely the message object.
-                showTemporaryMessage(responseData.message || 'Schedule is already up to date.');
+                showTemporaryFeedback(responseData.message || 'Schedule is already up to date.');
             }
             setActiveTab('schedule'); // Switch to the schedule tab
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to generate schedule.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to generate schedule.', 'error');
         }
     };
 
     const handleAddBlackout = () => {
         if (newBlackoutEnd <= newBlackoutStart) {
-            showTemporaryMessage("Blackout end time must be after the start time.");
+            showTemporaryFeedback("Blackout end time must be after the start time.", 'error');
             return;
         }
         setBlackouts([...blackouts, { start: newBlackoutStart, end: newBlackoutEnd }]);
@@ -231,9 +246,9 @@ const TournamentDetail = ({ user }) => {
             // We can use this response to update state directly, avoiding a separate refetch.
             const { data: updatedTournament } = await axios.put(`${API_URL}/tournaments/${id}`, updatedTournamentData);
             setTournament(prev => ({ ...prev, ...updatedTournament }));
-            showTemporaryMessage('Schedule settings updated successfully!');
+            showTemporaryFeedback('Schedule settings updated successfully!');
         } catch (err) {
-            showTemporaryMessage(err.response?.data?.message || 'Failed to update tournament settings.');
+            showTemporaryFeedback(err.response?.data?.message || 'Failed to update tournament settings.', 'error');
         }
     };
 
@@ -247,7 +262,7 @@ const TournamentDetail = ({ user }) => {
     const handleUpdateSuccess = (updatedTournament) => {
         setTournament(prev => ({ ...prev, ...updatedTournament }));
         setIsEditModalOpen(false);
-        showTemporaryMessage('Tournament details updated successfully!');
+        showTemporaryFeedback('Tournament details updated successfully!');
     };
 
     return (
@@ -262,18 +277,15 @@ const TournamentDetail = ({ user }) => {
                 </div>
             </header>
 
-            {message && <p className="message message-feedback">{message}</p>}
+            {feedback.text && (
+                <p className={`message message-feedback message-${feedback.type}`}>{feedback.text}</p>
+            )}
 
             {user && user.is_admin ? (
                 <div className="admin-actions">
-                    {tournament.status === 'Upcoming' && (
-                        <button onClick={() => setIsEditModalOpen(true)} className="button-secondary">Edit Details</button>
-                    )}
+                    <button onClick={() => setIsEditModalOpen(true)} className="button-secondary">Edit Details</button>
                     {tournament.matches.length === 0 && tournament.participants.length >= 2 && (
-                        <button onClick={handleGenerateBracket}>Generate Bracket</button>
-                    )}
-                    {tournament.matches.length > 0 && tournament.matches.every(m => m.winner_id === null) && (
-                        <button onClick={handleResetBracket} className="button-danger">Reset Bracket</button>
+                        <button onClick={handleGenerateBracket} className="button-primary">Generate Bracket</button>
                     )}
                     {tournament.matches.length > 0 && tournament.matches.some(m => !m.scheduled_start_time) && (
                         <button onClick={handleGenerateSchedule} className="button-primary">Generate Schedule</button>
@@ -281,6 +293,10 @@ const TournamentDetail = ({ user }) => {
                     {tournament.status === 'Upcoming' && (
                         <button onClick={handleToggleEnrollment} className="button-secondary">{tournament.enrollment === 'Open' ? 'Close Enrollment' : 'Open Enrollment'}</button>
                     )}
+                    {tournament.matches.length > 0 && (
+                        <button onClick={handleResetBracket} className="button-danger">Reset Bracket</button>
+                    )}
+                    <button onClick={handleDeleteTournament} className="button-danger">Delete Tournament</button>
                 </div>
             ) : null}
 

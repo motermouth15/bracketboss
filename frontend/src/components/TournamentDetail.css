@@ -30,6 +30,14 @@
     color: var(--text-color);
 }
 
+/* --- Admin Actions Button Bar --- */
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
+    gap: 0.75rem; /* Add space between buttons */
+    margin-bottom: 2rem;
+}
+
 /* --- Admin Schedule Settings Panel --- */
 .admin-settings-panel {
     background-color: var(--surface-color);
@@ -151,4 +159,75 @@
 .react-datetime-picker__inputGroup__divider,
 .react-datetime-picker__inputGroup__leadingZero {
     color: var(--border-color);
+}
+
+/* --- Feedback Messages --- */
+.message-feedback {
+    padding: 1rem;
+    margin: 1rem 0;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.message-feedback.message-success {
+    background-color: var(--success-color);
+    color: var(--success-text-color);
+}
+
+.message-feedback.message-error {
+    background-color: var(--danger-color);
+    color: var(--danger-text-color);
+}
+
+/* --- Danger Button Style --- */
+/* This ensures the danger button has a consistent look with other buttons */
+.button-danger {
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    background-color: transparent;
+    color: var(--danger-color);
+    border: 1px solid var(--danger-color);
+}
+
+.button-danger:hover {
+    background-color: var(--danger-color);
+    color: var(--danger-text-color, #fff);
+}
+
+/* --- Button Styles for this page --- */
+/* This ensures all buttons in the admin panel have a consistent look */
+.button-primary,
+.button-secondary,
+.button-danger {
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, filter 0.2s;
+    text-decoration: none;
+}
+
+.button-primary {
+    background-color: var(--primary-color);
+    color: var(--primary-text-color, #fff);
+    border: 1px solid var(--primary-color);
+}
+
+.button-primary:hover {
+    filter: brightness(0.9);
+}
+
+.button-secondary {
+    background-color: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+}
+.button-secondary:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
 }
